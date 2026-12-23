@@ -1,0 +1,99 @@
+.fireworks {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 6;
+  --gold: #c36c00;
+  --blue: #1762d5;
+  --pink: #dc2869;
+}
+
+.dark .fireworks {
+  --gold: #ffda65;
+  --blue: #74deff;
+  --pink: #ff87c6;
+}
+
+.firework {
+  position: absolute;
+  width: clamp(90px, 30vmin, 240px);
+  transform: translate(-50%, -50%);
+  animation: rocket 1.85s both;
+}
+
+.fireworks.finale .firework {
+  width: clamp(150px, 48vmin, 360px);
+}
+
+.firework.gold {
+  color: var(--gold);
+}
+.firework.blue {
+  color: var(--blue);
+}
+.firework.pink {
+  color: var(--pink);
+}
+
+.firework::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 26%;
+  border-radius: 100%;
+  background: linear-gradient(currentColor, transparent);
+  animation: comet 1.85s both;
+  animation-delay: inherit;
+}
+
+.firework svg {
+  width: 100%;
+  filter: drop-shadow(0 0 2px currentColor);
+  animation: burst 1.85s both;
+  animation-delay: inherit;
+}
+
+@keyframes rocket {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 65%);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -29%);
+  }
+}
+
+@keyframes comet {
+  0%,
+  17% {
+    opacity: 1;
+  }
+  21%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes burst {
+  0%,
+  19% {
+    transform: scale(0);
+  }
+  50% {
+    transform: scale(0.82);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

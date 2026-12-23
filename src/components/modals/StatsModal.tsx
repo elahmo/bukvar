@@ -1,5 +1,6 @@
 import Countdown from 'react-countdown'
 import { StatBar } from '../stats/StatBar'
+import { TrophyShelf } from '../stats/TrophyShelf'
 import { Histogram } from '../stats/Histogram'
 import { ActivityCalendar } from '../stats/ActivityCalendar'
 import { CommunitySection } from '../stats/CommunitySection'
@@ -65,30 +66,6 @@ export const StatsModal = ({
   // the matching row (0-indexed) gets the orange "you, today" highlight.
   const highlightIndex = community && isGameWon ? guesses.length - 1 : undefined
 
-  if (gameStats.totalGames <= 0) {
-    return (
-      <BaseModal
-        title={STATISTICS_TITLE}
-        isOpen={isOpen}
-        handleClose={handleClose}
-      >
-        <StatBar
-          gameStats={gameStats}
-          isTimeTrackingEnabled={isTimeTrackingEnabled}
-          todaySolveTimeMs={todaySolveTimeMs}
-        />
-        <ActivityCalendar activity={gameStats.activity} />
-        {community && (
-          <CommunitySection
-            community={community}
-            todaySolveTimeMs={todaySolveTimeMs}
-            isTimeTrackingEnabled={isTimeTrackingEnabled}
-            justFinished={justFinished}
-          />
-        )}
-      </BaseModal>
-    )
-  }
   return (
     <BaseModal
       title={STATISTICS_TITLE}
@@ -100,17 +77,21 @@ export const StatsModal = ({
         isTimeTrackingEnabled={isTimeTrackingEnabled}
         todaySolveTimeMs={todaySolveTimeMs}
       />
-      <h4 className="text-base leading-5 font-medium text-gray-900 dark:text-gray-100">
-        {GUESS_DISTRIBUTION_TEXT}
-      </h4>
-      <Histogram
-        gameStats={gameStats}
-        community={community}
-        highlightIndex={highlightIndex}
-      />
-      {community && <Legend />}
-      {(isGameLost || isGameWon) && (
-        <>
+      <TrophyShelf stats={gameStats}>
+        {gameStats.totalGames > 0 && (
+          <>
+            <h4 className="text-base leading-5 font-medium text-gray-900 dark:text-gray-100">
+              {GUESS_DISTRIBUTION_TEXT}
+            </h4>
+            <Histogram
+              gameStats={gameStats}
+              community={community}
+              highlightIndex={highlightIndex}
+            />
+            {community && <Legend />}
+          </>
+        )}
+        {justFinished && (
           <div className="mt-2 columns-2 dark:text-white">
             <div>
               <h5>{NEW_WORD_TEXT}</h5>
@@ -131,17 +112,17 @@ export const StatsModal = ({
               {SHARE_TEXT}
             </button>
           </div>
-        </>
-      )}
-      <ActivityCalendar activity={gameStats.activity} />
-      {community && (
-        <CommunitySection
-          community={community}
-          todaySolveTimeMs={todaySolveTimeMs}
-          isTimeTrackingEnabled={isTimeTrackingEnabled}
-          justFinished={justFinished}
-        />
-      )}
+        )}
+        <ActivityCalendar activity={gameStats.activity} />
+        {community && (
+          <CommunitySection
+            community={community}
+            todaySolveTimeMs={todaySolveTimeMs}
+            isTimeTrackingEnabled={isTimeTrackingEnabled}
+            justFinished={justFinished}
+          />
+        )}
+      </TrophyShelf>
     </BaseModal>
   )
 }

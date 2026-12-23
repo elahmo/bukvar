@@ -1,0 +1,63 @@
+.trophy-banner {
+  @apply my-3 flex w-full items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 text-blue-900 px-3 py-2 dark:bg-blue-900/30 dark:text-blue-100 dark:border-blue-800;
+}
+
+.trophy-banner.gift {
+  @apply border-amber-300 bg-transparent bg-gradient-to-br from-amber-50 to-orange-100 text-amber-900 dark:bg-transparent dark:from-amber-900/40 dark:to-orange-900/30 dark:text-amber-100 dark:border-amber-700;
+}
+
+.trophy-track {
+  @apply block h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-600;
+}
+.trophy-track > span {
+  @apply block h-full rounded-full bg-blue-600 dark:bg-blue-400;
+}
+.gift .trophy-track > span {
+  @apply bg-amber-600 dark:bg-amber-400;
+}
+
+.trophy-new + .trophy-medal {
+  animation: trophy-pop 450ms ease-out both;
+}
+@keyframes trophy-pop {
+  0% {
+    transform: scale(0.6) rotate(-12deg);
+  }
+  65% {
+    transform: scale(1.15) rotate(6deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.trophy-card {
+  @apply relative flex flex-col items-center min-w-0 rounded-xl border p-2 text-center;
+  overflow-wrap: anywhere;
+}
+.trophy-card.locked > div {
+  width: 100%;
+}
+.trophy-card.earned {
+  @apply border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20;
+}
+.trophy-card.earned[aria-pressed='true'] {
+  @apply ring-2 ring-inset ring-amber-500;
+}
+.trophy-card.locked {
+  @apply border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900/60;
+}
+.trophy-medal {
+  @apply flex items-center justify-center mx-auto mb-1 w-9 h-9 rounded-full border-2 border-amber-300 bg-white text-xl shadow-sm;
+}
+.locked .trophy-medal {
+  @apply grayscale border-slate-300 opacity-60;
+}
+.trophy-new {
+  @apply absolute top-2 left-1 rounded-full bg-blue-700 px-1 text-[10px] font-semibold text-white;
+}
+@media (forced-colors: active) {
+  .trophy-shelf button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+}
