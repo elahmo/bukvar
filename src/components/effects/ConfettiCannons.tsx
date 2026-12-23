@@ -1,27 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-
-// Mirrors the hook in FootballOverlay/SnowfallOverlay: respect the user's motion
-// preference and react to changes at runtime.
-function usePrefersReducedMotion() {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const update = () => setPrefersReducedMotion(mediaQuery.matches)
-    update()
-
-    // Safari < 14 fallback
-    if (typeof mediaQuery.addEventListener === 'function') {
-      mediaQuery.addEventListener('change', update)
-      return () => mediaQuery.removeEventListener('change', update)
-    }
-
-    mediaQuery.addListener(update)
-    return () => mediaQuery.removeListener(update)
-  }, [])
-
-  return prefersReducedMotion
-}
+import { useEffect, useRef } from 'react'
+import { usePrefersReducedMotion } from '../../lib/usePrefersReducedMotion'
 
 // Flag of Bosna i Hercegovina, weighted toward blue / yellow / white so the
 // confetti reads as the flag rather than generic party colours.

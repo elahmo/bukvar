@@ -2,6 +2,7 @@ import { ReactNode, useMemo } from 'react'
 import classnames from 'classnames'
 import { KeyValue } from '../../lib/keyboard'
 import { CharStatus } from '../../lib/statuses'
+import { LetterFeedback, letterLabel } from '../LetterFeedback'
 
 type Props = {
   children?: ReactNode
@@ -66,35 +67,42 @@ export const Key = ({
     ? 'rgba(255,255,255,0.4)'
     : 'rgba(140,170,200,0.3)'
   const classes = classnames(
-    'flex items-center justify-center rounded mx-0.5 text-xs font-bold cursor-pointer select-none dark:text-white',
+    'game-key flex items-center justify-center rounded mx-0.5 text-sm font-bold cursor-pointer select-none dark:text-white',
     {
-      'bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 active:bg-slate-400':
+      'bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 dark:hover:bg-slate-500':
         !status,
-      'bg-slate-400 dark:bg-slate-800 text-white': status === 'absent',
-      'bg-blue-500 hover:bg-blue-600 active:bg-blue-700 text-white':
-        status === 'correct',
-      'bg-orange-500 hover:bg-orange-600 active:bg-orange-700 dark:bg-orange-700 text-white':
-        status === 'present',
-      'bg-green-500 hover:bg-green-600 active:bg-green-700 dark:bg-green-700 text-white':
-        status === 'enter',
-      'bg-red-500 hover:bg-red-600 active:bg-red-700 dark:bg-red-700 text-white':
-        status === 'delete',
+      'bg-slate-500 dark:bg-slate-800 text-white': status === 'absent',
+      'bg-blue-600 hover:bg-blue-700 text-white': status === 'correct',
+      'bg-orange-700 hover:bg-orange-800 text-white': status === 'present',
+      'bg-green-700 hover:bg-green-800 text-white': status === 'enter',
+      'bg-red-700 hover:bg-red-800 text-white': status === 'delete',
     }
   )
 
   const handleClick: React.MouseEventHandler<HTMLButtonElement> = (event) => {
     onClick(value)
-    event.currentTarget.blur()
+    // Preserve focus for keyboard and assistive-technology activation.
+    if (event.detail > 0) event.currentTarget.blur()
   }
 
   return (
     <button
-      style={{ width: `${width}px`, height: '50px' }}
+      type="button"
+      aria-label={
+        value === 'DELETE'
+          ? 'Obriši slovo'
+          : value === 'ENTER'
+          ? undefined
+          : letterLabel(value, status)
+      }
+      data-status={status}
+      style={{ flexBasis: `${width}px` }}
       className={`${classes} relative`}
       onClick={handleClick}
     >
       {showSnow && (
         <svg
+          aria-hidden="true"
           className="absolute left-0 pointer-events-none"
           style={{ top: '-5px' }}
           width={width}
@@ -118,6 +126,7 @@ export const Key = ({
         </svg>
       )}
       {children || value}
+      <LetterFeedback status={status} />
     </button>
   )
 }

@@ -16,6 +16,12 @@ const renderModal = (overrides = {}) => {
     isTimeTrackingEnabled: false,
     handleTimeTracking: jest.fn(),
     handleRefresh: jest.fn(),
+    accessibility: {
+      highContrast: false,
+      largeKeys: false,
+      reduceMotion: false,
+    },
+    onAccessibilityChange: jest.fn(),
     ...overrides,
   }
   render(<SettingsModal {...props} />)
@@ -23,12 +29,27 @@ const renderModal = (overrides = {}) => {
 }
 
 describe('SettingsModal', () => {
-  test('renders title and both toggles when open', () => {
+  test('renders title and preferences when open', () => {
     renderModal()
     expect(screen.getByText(SETTINGS_TITLE)).toBeInTheDocument()
     expect(screen.getByText(DARK_MODE_TEXT)).toBeInTheDocument()
     expect(screen.getByText(TIME_TRACKING_SETTING_TEXT)).toBeInTheDocument()
   })
+
+  test.each([
+    ['Visoki kontrast', 'highContrast'],
+    ['Veća tastatura', 'largeKeys'],
+    ['Smanji kretanje', 'reduceMotion'],
+  ])(
+    '%s has an accessible description and toggles independently',
+    (name, key) => {
+      const props = renderModal()
+      const toggle = screen.getByRole('switch', { name })
+      expect(toggle).toHaveAccessibleDescription()
+      fireEvent.click(toggle)
+      expect(props.onAccessibilityChange).toHaveBeenCalledWith(key, true)
+    }
+  )
 
   test('does not render when closed', () => {
     renderModal({ isOpen: false })

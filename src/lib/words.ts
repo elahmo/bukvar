@@ -1,4 +1,5 @@
 import { WORDS, LEGACY_WORDS } from '../constants/wordlist'
+import { localDay } from './puzzleDate'
 
 // Day index (see getWordOfDay) of the first day that uses the new, curated &
 // randomized WORDS list: 2026-06-29 = "Bukvar 914". Earlier days keep the
@@ -11,24 +12,20 @@ import {
   getSpecialOccasionWords,
 } from '../constants/specialOccasions'
 
-export const isWordInWordList = (word: string) => {
-  const specialWords = getSpecialOccasionWords()
+// Keep the legacy schedule intact, but don't accept retired words as guesses.
+const playableLegacyWords = LEGACY_WORDS.filter((word) => word !== 'uloža')
+
+export const isWordPresent = (word: string) => {
+  const key = word.toLowerCase()
   return (
-    WORDS.includes(word.toLowerCase()) ||
-    LEGACY_WORDS.includes(word.toLowerCase()) ||
-    VALIDGUESSES.includes(word.toLowerCase()) ||
-    specialWords.includes(word.toLowerCase())
+    WORDS.includes(key) ||
+    playableLegacyWords.includes(key) ||
+    getSpecialOccasionWords().some((special) => special.toLowerCase() === key)
   )
 }
 
-export const isWordPresent = (word: string) => {
-  const specialWords = getSpecialOccasionWords()
-  return (
-    WORDS.includes(word.toLowerCase()) ||
-    LEGACY_WORDS.includes(word.toLowerCase()) ||
-    specialWords.includes(word.toLowerCase())
-  )
-}
+export const isWordInWordList = (word: string) =>
+  isWordPresent(word) || VALIDGUESSES.includes(word.toLowerCase())
 
 export const isWinningWord = (word: string) => {
   return solution === word
@@ -52,9 +49,8 @@ const countSpecialOccasionsBetweenDates = (
   return count
 }
 
-export const getWordOfDay = () => {
+export const getWordOfDay = (now = new Date()) => {
   const epoch = new Date(2023, 11, 28)
-  const now = new Date()
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   // Use UTC to compute day index — avoids DST causing ±1h drift in local ms diff
   const msPerDay = 86400000
@@ -110,10 +106,13 @@ export const getWordOfDay = () => {
     WORDS.length
 
   return {
-    solution: WORDS[wordIndex].toUpperCase(),
+    // Slot 123 was retired after its first appearance on 2026-10-30.
+    solution: day === 1037 ? 'ULOŽA' : WORDS[wordIndex].toUpperCase(),
     solutionIndex: day,
     tomorrow: nextday.getTime(),
   }
 }
 
-export const { solution, solutionIndex, tomorrow } = getWordOfDay()
+const loadedAt = new Date()
+export const puzzleDay = localDay(loadedAt)
+export const { solution, solutionIndex, tomorrow } = getWordOfDay(loadedAt)

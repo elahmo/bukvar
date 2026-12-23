@@ -26,6 +26,8 @@ export type GameStats = {
   bestTimeMs?: number
   totalTimeMs?: number
   timedGames?: number
+  // Local YYYY-MM-DD → attempts to solve (1–6), or 0 for a loss.
+  activity?: Record<string, number>
 }
 
 export const saveStatsToLocalStorage = (gameStats: GameStats) => {

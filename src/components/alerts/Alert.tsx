@@ -32,7 +32,10 @@ export const Alert = ({ isOpen, message, variant = 'warning' }: Props) => {
       leaveFrom="opacity-100"
       leaveTo="opacity-0"
     >
-      <div className={classes}>
+      <div
+        role={variant === 'warning' ? 'alert' : 'status'}
+        className={classes}
+      >
         <div className="p-4">
           <p className="text-sm text-center font-medium text-gray-900">
             {lines.map((line, i) => (

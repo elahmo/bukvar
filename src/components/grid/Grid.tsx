@@ -12,7 +12,7 @@ export const Grid = ({ guesses, currentGuess }: Props) => {
     guesses.length < 5 ? Array.from(Array(5 - guesses.length)) : []
 
   return (
-    <div className="pb-2 relative">
+    <section className="pb-2 relative" aria-label="Ploča za igru">
       <div className="p-4 relative overflow-hidden">
         <div className="sparkle" style={{ top: '10px', left: '20px' }}></div>
         <div className="sparkle" style={{ top: '30px', right: '25px' }}></div>
@@ -22,14 +22,16 @@ export const Grid = ({ guesses, currentGuess }: Props) => {
           style={{ bottom: '25px', right: '15px' }}
         ></div>
         <div className="sparkle" style={{ top: '50%', left: '10px' }}></div>
-        {guesses.map((guess, i) => (
-          <CompletedRow key={i} guess={guess} />
-        ))}
+        <div role="log" aria-label="Pokušaji" aria-relevant="additions">
+          {guesses.map((guess, i) => (
+            <CompletedRow key={i} guess={guess} attempt={i + 1} />
+          ))}
+        </div>
         {guesses.length < 6 && <CurrentRow guess={currentGuess} />}
         {empties.map((_, i) => (
           <EmptyRow key={i} />
         ))}
       </div>
-    </div>
+    </section>
   )
 }

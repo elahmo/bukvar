@@ -1,12 +1,12 @@
 /**
- * WORD DEFINITIONS — work in progress, NOT yet wired into the app.
+ * WORD DEFINITIONS — shown by WordMeaning after a win or loss.
  * ---------------------------------------------------------------------------
  * Idea: after a win/loss, show a short definition of the day's solution
  * (on-brand with the name "Bukvar" = a primer). The new word list added many
  * less-common words (turcizmi, rarer nouns), so a one-line gloss softens the
  * "I've never heard this word" moment and teaches.
  *
- * APPROACH (decided, not yet executed for the full list):
+ * APPROACH:
  *  - Bundle definitions STATICALLY (like wordlist.ts). Lookup is
  *    WORD_DEFINITIONS[solution.toLowerCase()] — no runtime network, works
  *    offline, consistent. Avoids CORS / rate limits / uptime issues that a
@@ -27,16 +27,8 @@
  *  - Keep it game-sized (≈ 4–12 words); avoid spoilery synonyms when the word
  *    itself is obvious.
  *
- * WIRING (later, ~one small change):
- *  - import { WORD_DEFINITIONS } here, look up by `solution`, render a small
- *    block in the win/loss alert or StatsModal, with optional HJP/Pravopis link.
- *  - Keys are lowercase and use the SAME ligature spelling as WORDS (ǌ ǉ ǆ).
- *
- * STATUS: LIVE — imported in App.tsx and rendered by WordMeaning on win/loss.
- * Covers the 12 style samples + every WORDS solution, in schedule order (WORDS
- * index order), except a few that couldn't be verified as real words (uloža,
- * siper, išćil, givit, nutma, cepǉa, poǉev, rezga). The card only renders on
- * days whose word has an entry here, so those days simply show no card.
+ * Keys are lowercase and use the same ligatures as WORDS (ǌ ǉ ǆ).
+ * Coverage for every active solution is enforced in words.test.ts.
  */
 
 export type WordDefinition = {
@@ -48,8 +40,46 @@ export type WordDefinition = {
   note?: string
 }
 
-// Sample only — random 10 from the approved list, for style alignment.
 export const WORD_DEFINITIONS: Record<string, WordDefinition> = {
+  radǌa: {
+    def: 'Niz događaja u priči, romanu ili filmu; također, prodavnica.',
+    pos: 'imenica, ž.',
+  },
+  // Local meanings supplied by the Bukvar editor.
+  siper: {
+    def: 'Mala pregača koja štiti bebinu odjeću dok beba jede; siperak.',
+    pos: 'imenica, m.',
+    note: 'regionalizam',
+  },
+  išćil: {
+    def: 'Jaka želja za nečim; žudnja.',
+    pos: 'imenica, m.',
+    note: 'regionalizam',
+  },
+  givit: {
+    def: 'Težak predmet koji služi kao teg.',
+    pos: 'imenica, m.',
+    note: 'regionalizam',
+  },
+  nutma: {
+    def: 'Starinski kolač od jaja, šećera i brašna, zaliven agdom.',
+    pos: 'imenica, ž.',
+  },
+  cepǉa: {
+    def: 'Komad drveta dobiven cijepanjem; cjepanica.',
+    pos: 'imenica, ž.',
+    note: 'regionalizam',
+  },
+  poǉev: {
+    def: 'Tečni dodatak kojim se prelijeva lepinja ili gotovo jelo.',
+    pos: 'imenica, m.',
+    note: 'regionalizam',
+  },
+  rezga: {
+    def: 'Jestiva jezgra oraha.',
+    pos: 'imenica, ž.',
+    note: 'regionalizam',
+  },
   // Today's word (Bukvar 913, the legacy list) — so the card shows on launch eve too.
   pumpa: {
     def: 'Naprava za potiskivanje ili crpljenje tekućine, gasa ili zraka.',
@@ -757,11 +787,6 @@ export const WORD_DEFINITIONS: Record<string, WordDefinition> = {
     def: 'Slatka kristalna materija dobivena od šećerne repe ili trske.',
     pos: 'imenica, m.',
     note: 'turcizam',
-  },
-  govno: {
-    def: 'Izmet; pren. bezvrijedna stvar ili podla osoba.',
-    pos: 'imenica, s.',
-    note: 'vulgarno',
   },
   šiber: {
     def: 'Pomični zatvarač, npr. na cijevi peći ili krovu auta; nepošten preprodavac.',
@@ -2052,10 +2077,9 @@ export const WORD_DEFINITIONS: Record<string, WordDefinition> = {
     pos: 'imenica, m.',
   },
   vihor: { def: 'Snažan vjetar koji se kovitla; vrtlog.', pos: 'imenica, m.' },
-  droǉa: {
-    def: 'Žena lakog morala; neuredna, nečasna žena.',
-    pos: 'imenica, ž.',
-    note: 'pogrdno',
+  čitač: {
+    def: 'Osoba koja čita ili uređaj koji očitava podatke.',
+    pos: 'imenica, m.',
   },
   razum: {
     def: 'Sposobnost logičnog mišljenja i rasuđivanja; pamet.',

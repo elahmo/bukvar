@@ -4,16 +4,30 @@ type Props = {
   index: number
   size: number // your bar width contribution (0..~90)
   label: string
+  communityCount?: number
   ghostSize?: number // community bar width (0..~90), drawn faintly behind
   highlight?: boolean // today's solved row -> orange
 }
 
-export const Progress = ({ index, size, label, ghostSize, highlight }: Props) => {
+export const Progress = ({
+  index,
+  size,
+  label,
+  ghostSize,
+  highlight,
+  communityCount,
+}: Props) => {
   return (
-    <div className="flex justify-left mx-1 my-0.5 items-center">
+    <div
+      role="img"
+      aria-label={`Broj pokušaja: ${index + 1}. Tvoje pobjede: ${label}.${
+        communityCount !== undefined ? ` Svi danas: ${communityCount}.` : ''
+      }${highlight ? ' Tvoj današnji rezultat.' : ''}`}
+      className="flex justify-left mx-1 my-0.5 items-center"
+    >
       <div
         className={classNames('items-center justify-center w-2', {
-          'text-orange-500 font-bold': highlight,
+          'text-orange-700 dark:text-orange-300 font-bold': highlight,
         })}
       >
         {index + 1}
@@ -29,7 +43,7 @@ export const Progress = ({ index, size, label, ghostSize, highlight }: Props) =>
           style={{ width: `${5 + size}%` }}
           className={classNames(
             'relative text-xs font-medium text-center p-0.5 rounded-l-full',
-            highlight ? 'bg-orange-500 text-white' : 'bg-blue-600 text-blue-100'
+            highlight ? 'bg-orange-700 text-white' : 'bg-blue-600 text-white'
           )}
         >
           {label}

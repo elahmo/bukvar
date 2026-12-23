@@ -82,14 +82,16 @@ export const CommunitySection = ({
       <h4 className="text-base font-semibold mb-2">{COMMUNITY_TITLE}</h4>
 
       <div className="text-sm text-gray-600 dark:text-gray-300 mb-3">
-        <b className="text-gray-900 dark:text-white">{community.players_today}</b>{' '}
+        <b className="text-gray-900 dark:text-white">
+          {community.players_today}
+        </b>{' '}
         {COMMUNITY_PLAYED_TEXT} · {community.wins_today} ✓ ·{' '}
         {community.losses_today} ✗
       </div>
 
       <div className="flex items-baseline justify-between text-sm">
         <span>{COMMUNITY_SOLVE_TIME_TEXT}</span>
-        <span className="text-gray-500">
+        <span className="text-gray-600 dark:text-gray-300">
           {COMMUNITY_AVG_TEXT}{' '}
           <b className="text-gray-800 dark:text-gray-100">
             {formatTime(community.avg_solve_sec * 1000)}
@@ -106,7 +108,9 @@ export const CommunitySection = ({
             {COMMUNITY_FASTER_TEXT(pct)}
           </>
         ) : (
-          <span className="text-gray-500">{COMMUNITY_TIME_OFF_TEXT}</span>
+          <span className="text-gray-600 dark:text-gray-300">
+            {COMMUNITY_TIME_OFF_TEXT}
+          </span>
         )}
       </div>
 
@@ -114,7 +118,9 @@ export const CommunitySection = ({
         <div className="mt-4">
           <div className="text-sm mb-1">
             {COMMUNITY_TRIES_TEXT}{' '}
-            <span className="text-gray-400 text-xs">{COMMUNITY_TRIES_HINT}</span>
+            <span className="text-gray-600 dark:text-gray-300 text-xs">
+              {COMMUNITY_TRIES_HINT}
+            </span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {community.top_guesses.map((w) => (
@@ -122,7 +128,8 @@ export const CommunitySection = ({
                 key={w.word}
                 className="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-xs"
               >
-                {w.word} <span className="text-gray-400">{w.n}</span>
+                {w.word}{' '}
+                <span className="text-gray-600 dark:text-gray-300">{w.n}</span>
               </span>
             ))}
           </div>

@@ -1,26 +1,6 @@
 import Snowfall from 'react-snowfall'
-import { useEffect, useMemo, useState } from 'react'
-
-function usePrefersReducedMotion() {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const update = () => setPrefersReducedMotion(mediaQuery.matches)
-    update()
-
-    // Safari < 14 fallback
-    if (typeof mediaQuery.addEventListener === 'function') {
-      mediaQuery.addEventListener('change', update)
-      return () => mediaQuery.removeEventListener('change', update)
-    }
-
-    mediaQuery.addListener(update)
-    return () => mediaQuery.removeListener(update)
-  }, [])
-
-  return prefersReducedMotion
-}
+import { useMemo } from 'react'
+import { usePrefersReducedMotion } from '../../lib/usePrefersReducedMotion'
 
 type Props = {
   isDarkMode: boolean

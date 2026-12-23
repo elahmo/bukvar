@@ -32,7 +32,7 @@ export const TimeTrackingConsentModal = ({
       <p className="text-sm text-gray-500 mt-2 dark:text-gray-300">
         {TIME_TRACKING_CONSENT_BODY_2}
       </p>
-      <p className="text-xs text-gray-400 mt-3 dark:text-gray-400">
+      <p className="text-xs text-gray-600 mt-3 dark:text-gray-300">
         {TIME_TRACKING_CONSENT_HINT}
       </p>
       <div className="mt-5 flex flex-col gap-2">

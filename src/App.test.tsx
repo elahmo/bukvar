@@ -115,9 +115,9 @@ describe('time-tracking consent flow', () => {
     seedReturningUser()
     render(<App />)
     expect(screen.getByText(TIME_TRACKING_CONSENT_TITLE)).toBeInTheDocument()
-    fireEvent.keyUp(window, { code: 'KeyA', key: 'a' })
-    fireEvent.keyUp(window, { code: 'KeyB', key: 'b' })
-    fireEvent.keyUp(window, { code: 'Enter' })
+    fireEvent.keyDown(window, { code: 'KeyA', key: 'a' })
+    fireEvent.keyDown(window, { code: 'KeyB', key: 'b' })
+    fireEvent.keyDown(window, { code: 'Enter', key: 'Enter' })
     // gameState should not record any progress while the consent modal is open
     const stored = localStorage.getItem('gameState')
     if (stored) {
@@ -141,19 +141,21 @@ describe('time-tracking consent flow', () => {
   })
 
   test('with preference "off", typing characters never starts the timer', () => {
+    seedReturningUser()
     localStorage.setItem('timeTrackingPreference', JSON.stringify('off'))
     render(<App />)
     expect(localStorage.getItem('gameTimer')).toBeNull()
-    fireEvent.keyUp(window, { code: 'KeyA', key: 'a' })
-    fireEvent.keyUp(window, { code: 'KeyB', key: 'b' })
-    fireEvent.keyUp(window, { code: 'KeyC', key: 'c' })
+    fireEvent.keyDown(window, { code: 'KeyA', key: 'a' })
+    fireEvent.keyDown(window, { code: 'KeyB', key: 'b' })
+    fireEvent.keyDown(window, { code: 'KeyC', key: 'c' })
     expect(localStorage.getItem('gameTimer')).toBeNull()
   })
 
   test('with preference "on", typing characters does start and persist the timer', () => {
+    seedReturningUser()
     localStorage.setItem('timeTrackingPreference', JSON.stringify('on'))
     render(<App />)
-    fireEvent.keyUp(window, { code: 'KeyA', key: 'a' })
+    fireEvent.keyDown(window, { code: 'KeyA', key: 'a' })
     const stored = localStorage.getItem('gameTimer')
     expect(stored).not.toBeNull()
     const parsed = JSON.parse(stored as string)
@@ -213,8 +215,8 @@ describe('modal stacking — brand new user', () => {
 
   test('input is blocked while the InfoModal is on top and consent is still pending', () => {
     render(<App />)
-    fireEvent.keyUp(window, { code: 'KeyA', key: 'a' })
-    fireEvent.keyUp(window, { code: 'KeyB', key: 'b' })
+    fireEvent.keyDown(window, { code: 'KeyA', key: 'a' })
+    fireEvent.keyDown(window, { code: 'KeyB', key: 'b' })
     expect(localStorage.getItem('gameTimer')).toBeNull()
     // No guesses recorded either:
     const stored = localStorage.getItem('gameState')
@@ -229,9 +231,7 @@ describe('modal stacking — brand new user', () => {
     expect(screen.getByText('Kako igrati?')).toBeInTheDocument()
     // Modals render in a Headless UI portal outside the render container —
     // query the document and click the InfoModal's X icon.
-    const xButton = document.querySelector('svg.h-6.w-6.cursor-pointer')
-    expect(xButton).toBeTruthy()
-    fireEvent.click(xButton as Element)
+    fireEvent.click(screen.getByRole('button', { name: 'Zatvori' }))
     await waitFor(() =>
       expect(screen.getByText(TIME_TRACKING_CONSENT_TITLE)).toBeInTheDocument()
     )
@@ -239,11 +239,38 @@ describe('modal stacking — brand new user', () => {
 })
 
 describe('settings modal', () => {
+  beforeEach(seedReturningUser)
   const openSettings = () => {
-    const cog = document.querySelector(`svg[aria-label="${SETTINGS_TITLE}"]`)
-    expect(cog).toBeTruthy()
-    fireEvent.click(cog as Element)
+    fireEvent.click(screen.getByRole('button', { name: SETTINGS_TITLE }))
   }
+
+  test('accessibility settings persist across reloads', () => {
+    localStorage.setItem('timeTrackingPreference', JSON.stringify('off'))
+    const { unmount } = render(<App />)
+    openSettings()
+    for (const name of [
+      'Visoki kontrast',
+      'Veća tastatura',
+      'Smanji kretanje',
+    ]) {
+      fireEvent.click(screen.getByRole('switch', { name }))
+    }
+    unmount()
+    render(<App />)
+    expect(document.documentElement).toHaveClass(
+      'high-contrast',
+      'large-keys',
+      'reduce-motion'
+    )
+  })
+
+  test('open settings blocks game shortcuts and the timer', () => {
+    localStorage.setItem('timeTrackingPreference', JSON.stringify('on'))
+    render(<App />)
+    openSettings()
+    fireEvent.keyDown(window, { key: 'a' })
+    expect(localStorage.getItem('gameTimer')).toBeNull()
+  })
 
   test('cog icon opens the settings modal', () => {
     localStorage.setItem('timeTrackingPreference', JSON.stringify('on'))
@@ -257,7 +284,7 @@ describe('settings modal', () => {
     localStorage.setItem('timeTrackingPreference', JSON.stringify('on'))
     render(<App />)
     // Start the timer by typing, then flip the toggle off.
-    fireEvent.keyUp(window, { code: 'KeyA', key: 'a' })
+    fireEvent.keyDown(window, { code: 'KeyA', key: 'a' })
     expect(localStorage.getItem('gameTimer')).not.toBeNull()
     openSettings()
     fireEvent.click(

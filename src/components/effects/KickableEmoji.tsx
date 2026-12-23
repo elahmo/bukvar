@@ -1,27 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-
-// Mirrors the hook in SnowfallOverlay: respect the user's motion preference and
-// react to changes at runtime.
-function usePrefersReducedMotion() {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const update = () => setPrefersReducedMotion(mediaQuery.matches)
-    update()
-
-    // Safari < 14 fallback
-    if (typeof mediaQuery.addEventListener === 'function') {
-      mediaQuery.addEventListener('change', update)
-      return () => mediaQuery.removeEventListener('change', update)
-    }
-
-    mediaQuery.addListener(update)
-    return () => mediaQuery.removeListener(update)
-  }, [])
-
-  return prefersReducedMotion
-}
+import { useEffect, useRef } from 'react'
+import { usePrefersReducedMotion } from '../../lib/usePrefersReducedMotion'
 
 interface KickableEmojiProps {
   /** The emoji to render as the toy (e.g. '⚽', '🎂'). */

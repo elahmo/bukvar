@@ -1,6 +1,7 @@
 import Countdown from 'react-countdown'
 import { StatBar } from '../stats/StatBar'
 import { Histogram } from '../stats/Histogram'
+import { ActivityCalendar } from '../stats/ActivityCalendar'
 import { CommunitySection } from '../stats/CommunitySection'
 import { GameStats } from '../../lib/localStorage'
 import { CommunityStats } from '../../lib/community'
@@ -37,7 +38,7 @@ const Legend = () => (
       {COMMUNITY_LEGEND_YOU}
     </span>
     <span className="flex items-center gap-1">
-      <span className="inline-block w-3 h-3 rounded-full bg-orange-500" />{' '}
+      <span className="inline-block w-3 h-3 rounded-full bg-orange-700" />{' '}
       {COMMUNITY_LEGEND_TODAY}
     </span>
     <span className="flex items-center gap-1">
@@ -62,8 +63,7 @@ export const StatsModal = ({
   const justFinished = isGameWon || isGameLost
   // guesses includes the winning word, so its length is the guess count (1..6);
   // the matching row (0-indexed) gets the orange "you, today" highlight.
-  const highlightIndex =
-    community && isGameWon ? guesses.length - 1 : undefined
+  const highlightIndex = community && isGameWon ? guesses.length - 1 : undefined
 
   if (gameStats.totalGames <= 0) {
     return (
@@ -77,6 +77,7 @@ export const StatsModal = ({
           isTimeTrackingEnabled={isTimeTrackingEnabled}
           todaySolveTimeMs={todaySolveTimeMs}
         />
+        <ActivityCalendar activity={gameStats.activity} />
         {community && (
           <CommunitySection
             community={community}
@@ -89,7 +90,11 @@ export const StatsModal = ({
     )
   }
   return (
-    <BaseModal title={STATISTICS_TITLE} isOpen={isOpen} handleClose={handleClose}>
+    <BaseModal
+      title={STATISTICS_TITLE}
+      isOpen={isOpen}
+      handleClose={handleClose}
+    >
       <StatBar
         gameStats={gameStats}
         isTimeTrackingEnabled={isTimeTrackingEnabled}
@@ -128,6 +133,7 @@ export const StatsModal = ({
           </div>
         </>
       )}
+      <ActivityCalendar activity={gameStats.activity} />
       {community && (
         <CommunitySection
           community={community}

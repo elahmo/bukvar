@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import { Alert } from './components/alerts/Alert'
 import { SnowfallOverlay } from './components/effects/SnowfallOverlay'
+import { NewYearFireworks } from './components/effects/NewYearFireworks'
 import {
   FootballOverlay,
   FootballPitchBackground,
@@ -33,6 +34,7 @@ import {
   GAME_TITLE,
   NOT_ENOUGH_LETTERS_MESSAGE,
   SETTINGS_TITLE,
+  STATISTICS_TITLE,
   SOLVE_TIME_TEXT,
   WIN_MESSAGES,
   WORD_NOT_FOUND_MESSAGE,
@@ -63,10 +65,18 @@ import {
   resumeTimer,
   startTimer,
 } from './lib/timer'
-import { isWinningWord, isWordInWordList, solution } from './lib/words'
+import {
+  isWinningWord,
+  isWordInWordList,
+  puzzleDay,
+  solution,
+} from './lib/words'
+import { localDay, watchPuzzleDate } from './lib/puzzleDate'
+import { useAccessibility } from './lib/useAccessibility'
 import { WORD_DEFINITIONS } from './constants/wordDefinitions'
 import { WordMeaning } from './components/WordMeaning'
 import { isWorldCupActive } from './lib/worldCup'
+import { isNewYear, isWinterThemeActive } from './lib/winter'
 import {
   isBirthdayActive,
   BIRTHDAY_COLORS,
@@ -87,17 +97,8 @@ const plausible = Plausible({
   apiHost: 'https://plausible.novalic.xyz',
 })
 
-const isWinterThemeActive = (date: Date) => {
-  const month = date.getMonth() // 0-indexed
-  const day = date.getDate()
-
-  // Active every year from Dec 15 through Jan 15 (inclusive)
-  const isDecember = month === 11 && day >= 15
-  const isJanuary = month === 0 && day <= 15
-  return isDecember || isJanuary
-}
-
 function App() {
+  const { settings, update } = useAccessibility()
   const prefersDarkMode = window.matchMedia(
     '(prefers-color-scheme: dark)'
   ).matches
@@ -222,22 +223,7 @@ function App() {
       setAnnouncementPending(true)
     }
 
-    // Simple daily refresh check - only set up interval for long-running sessions
-    const today = new Date().toDateString()
-    localStorage.setItem('lastVisitDate', today)
-
-    // Set up interval to check for date change for long-running sessions
-    const midnightCheck = setInterval(() => {
-      const currentDate = new Date().toDateString()
-      const storedDate = localStorage.getItem('lastVisitDate')
-
-      if (storedDate && storedDate !== currentDate) {
-        localStorage.setItem('lastVisitDate', currentDate)
-        window.location.reload()
-      }
-    }, 60000) // Check every minute
-
-    return () => clearInterval(midnightCheck)
+    return watchPuzzleDate(puzzleDay, () => window.location.reload())
   }, [])
 
   // Show the deferred word-list-update notice once the intro InfoModal is gone
@@ -422,6 +408,7 @@ function App() {
   }
 
   const onEnter = () => {
+    if (localDay(new Date()) !== puzzleDay) return window.location.reload()
     if (isConsentPending) return
     if (isGameWon || isGameLost) {
       return
@@ -483,19 +470,32 @@ function App() {
   }
 
   return (
-    <div className="py-2 max-w-7xl mx-auto sm:px-6 lg:px-8">
-      {winterThemeActive && <SnowfallOverlay isDarkMode={isDarkMode} />}
+    <main className="py-2 max-w-7xl mx-auto sm:px-6 lg:px-8">
+      {winterThemeActive && !settings.reduceMotion && (
+        <SnowfallOverlay isDarkMode={isDarkMode} />
+      )}
+      {isNewYear(new Date()) && (
+        <NewYearFireworks
+          day={puzzleDay}
+          won={isGameWon}
+          paused={
+            settings.reduceMotion || isTabHidden || anyModalOpen || isGameLost
+          }
+        />
+      )}
       {worldCupActive && <FootballPitchBackground isDarkMode={isDarkMode} />}
-      {worldCupActive && <FootballOverlay />}
-      {isVictoryDay && <ConfettiCannons fire={confettiFire} />}
-      {birthdayActive && (
+      {worldCupActive && !settings.reduceMotion && <FootballOverlay />}
+      {isVictoryDay && !settings.reduceMotion && (
+        <ConfettiCannons fire={confettiFire} />
+      )}
+      {birthdayActive && !settings.reduceMotion && (
         <ConfettiCannons
           fire={confettiFire}
           colors={BIRTHDAY_COLORS}
           emojis={BIRTHDAY_EMOJIS}
         />
       )}
-      {birthdayActive && (
+      {birthdayActive && !settings.reduceMotion && (
         <KickableEmoji
           emoji="🎂"
           testId="birthday-cake"
@@ -504,10 +504,11 @@ function App() {
           introVy={40}
         />
       )}
-      <div className="flex w-80 mx-auto items-center mb-2 mt-2">
+      <header className="flex max-w-sm mx-auto items-center mb-2 mt-2">
         <h1 className="text-xl ml-2.5 grow font-bold dark:text-white relative">
           {winterThemeActive && (
             <svg
+              aria-hidden="true"
               className="absolute pointer-events-none"
               style={{
                 top: '-8px',
@@ -535,24 +536,40 @@ function App() {
           )}
           {GAME_TITLE}
         </h1>
-        <PlusCircleIcon
-          className="h-5 w-5 mr-2 cursor-pointer dark:stroke-white"
-          onClick={() => setIsSuggestWordModalOpen(true)}
-        />
-        <InformationCircleIcon
-          className="h-5 w-5 mr-2 cursor-pointer dark:stroke-white"
-          onClick={() => setIsInfoModalOpen(true)}
-        />
-        <ChartBarIcon
-          className="h-5 w-5 mr-2 cursor-pointer dark:stroke-white"
-          onClick={() => setIsStatsModalOpen(true)}
-        />
-        <CogIcon
-          className="h-5 w-5 mr-2 cursor-pointer dark:stroke-white"
-          aria-label={SETTINGS_TITLE}
-          onClick={() => setIsSettingsModalOpen(true)}
-        />
-      </div>
+        {[
+          {
+            label: 'Predloži novu riječ',
+            Icon: PlusCircleIcon,
+            open: setIsSuggestWordModalOpen,
+          },
+          {
+            label: 'Kako igrati?',
+            Icon: InformationCircleIcon,
+            open: setIsInfoModalOpen,
+          },
+          {
+            label: STATISTICS_TITLE,
+            Icon: ChartBarIcon,
+            open: setIsStatsModalOpen,
+          },
+          {
+            label: SETTINGS_TITLE,
+            Icon: CogIcon,
+            open: setIsSettingsModalOpen,
+          },
+        ].map(({ label, Icon, open }) => (
+          <button
+            key={label}
+            type="button"
+            className="p-2.5 rounded dark:text-white hover:bg-gray-100 dark:hover:bg-slate-700"
+            aria-label={label}
+            aria-haspopup="dialog"
+            onClick={() => open(true)}
+          >
+            <Icon className="h-5 w-5" aria-hidden="true" />
+          </button>
+        ))}
+      </header>
       <Grid guesses={guesses} currentGuess={currentGuess} />
       {(isGameWon || isGameLost) && todayMeaning ? (
         <WordMeaning word={solution} entry={todayMeaning} />
@@ -562,9 +579,8 @@ function App() {
           onDelete={onDelete}
           onEnter={onEnter}
           guesses={guesses}
-          isSuggestWordModalOpen={isSuggestWordModalOpen}
-          isConsentModalOpen={isConsentPending}
-          showSnow={winterThemeActive}
+          disabled={anyModalOpen || isConsentPending}
+          showSnow={winterThemeActive && !settings.reduceMotion}
           isDarkMode={isDarkMode}
         />
       )}
@@ -619,6 +635,8 @@ function App() {
         handleDarkMode={handleDarkMode}
         isTimeTrackingEnabled={isTimeTrackingEnabled}
         handleTimeTracking={handleTimeTracking}
+        accessibility={settings}
+        onAccessibilityChange={update}
         handleRefresh={() => window.location.reload()}
       />
 
@@ -640,7 +658,7 @@ function App() {
         isOpen={successAlert !== ''}
         variant="success"
       />
-    </div>
+    </main>
   )
 }
 

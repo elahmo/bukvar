@@ -1,4 +1,4 @@
-import { addStatsForCompletedGame } from './stats'
+import { addStatsForCompletedGame, loadStats } from './stats'
 import { GameStats } from './localStorage'
 
 const emptyStats = (): GameStats => ({
@@ -81,6 +81,20 @@ describe('addStatsForCompletedGame — wins with solve time', () => {
     expect(stats.timedGames).toBeUndefined()
     expect(stats.bestTimeMs).toBeUndefined()
   })
+})
+
+test('persists new wins and losses by local date without changing earlier games', () => {
+  jest.useFakeTimers().setSystemTime(new Date(2026, 11, 31, 23, 59))
+  try {
+    const win = addStatsForCompletedGame(emptyStats(), 5)
+    jest.advanceTimersByTime(60000)
+    const loss = addStatsForCompletedGame(win, 6)
+    expect(win.activity).toEqual({ '2026-12-31': 6 })
+    expect(loss.activity).toEqual({ '2026-12-31': 6, '2027-01-01': 0 })
+    expect(loadStats().activity).toEqual(loss.activity)
+  } finally {
+    jest.useRealTimers()
+  }
 })
 
 describe('addStatsForCompletedGame — immutability', () => {

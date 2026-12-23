@@ -2,6 +2,7 @@ import { Switch } from '@headlessui/react'
 import { RefreshIcon } from '@heroicons/react/outline'
 import classNames from 'classnames'
 import { BaseModal } from './BaseModal'
+import type { Accessibility } from '../../lib/useAccessibility'
 import {
   SETTINGS_TITLE,
   DARK_MODE_TEXT,
@@ -19,6 +20,8 @@ type Props = {
   isTimeTrackingEnabled: boolean
   handleTimeTracking: (enabled: boolean) => void
   handleRefresh: () => void
+  accessibility: Accessibility
+  onAccessibilityChange: (key: keyof Accessibility, enabled: boolean) => void
 }
 
 const SettingToggle = ({
@@ -33,22 +36,26 @@ const SettingToggle = ({
   onChange: (enabled: boolean) => void
 }) => {
   return (
-    <div className="flex justify-between items-center gap-4 py-3">
+    <Switch.Group
+      as="div"
+      className="flex justify-between items-center gap-4 py-3"
+    >
       <div className="text-left">
-        <p className="text-base text-gray-800 dark:text-gray-200">{label}</p>
+        <Switch.Label className="cursor-pointer text-base text-gray-800 dark:text-gray-200">
+          {label}
+        </Switch.Label>
         {description && (
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <Switch.Description className="text-xs text-gray-600 dark:text-gray-300 mt-0.5">
             {description}
-          </p>
+          </Switch.Description>
         )}
       </div>
       <Switch
         checked={enabled}
         onChange={onChange}
-        aria-label={label}
         className={classNames(
           'relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500',
-          enabled ? 'bg-indigo-600' : 'bg-gray-200 dark:bg-gray-600'
+          enabled ? 'bg-indigo-600' : 'bg-gray-500'
         )}
       >
         <span
@@ -59,7 +66,7 @@ const SettingToggle = ({
           )}
         />
       </Switch>
-    </div>
+    </Switch.Group>
   )
 }
 
@@ -71,6 +78,8 @@ export const SettingsModal = ({
   isTimeTrackingEnabled,
   handleTimeTracking,
   handleRefresh,
+  accessibility,
+  onAccessibilityChange,
 }: Props) => {
   return (
     <BaseModal title={SETTINGS_TITLE} isOpen={isOpen} handleClose={handleClose}>
@@ -85,6 +94,24 @@ export const SettingsModal = ({
           description={TIME_TRACKING_SETTING_DESCRIPTION}
           enabled={isTimeTrackingEnabled}
           onChange={handleTimeTracking}
+        />
+        <SettingToggle
+          label="Visoki kontrast"
+          description="Oznake na ploči i tastaturi: ✓ pravo mjesto, • drugo mjesto, × nema podudaranja."
+          enabled={accessibility.highContrast}
+          onChange={(on) => onAccessibilityChange('highContrast', on)}
+        />
+        <SettingToggle
+          label="Veća tastatura"
+          description="Veća slova i veće tipke za lakši unos."
+          enabled={accessibility.largeKeys}
+          onChange={(on) => onAccessibilityChange('largeKeys', on)}
+        />
+        <SettingToggle
+          label="Smanji kretanje"
+          description="Isključi animacije, snijeg i konfete."
+          enabled={accessibility.reduceMotion}
+          onChange={(on) => onAccessibilityChange('reduceMotion', on)}
         />
         <div className="flex justify-between items-center gap-4 py-3">
           <div className="text-left">

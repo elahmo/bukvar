@@ -15,7 +15,7 @@ export const WordMeaning = ({ word, entry }: Props) => {
         className="absolute left-0 top-3 bottom-3 w-1 rounded bg-amber-400"
         aria-hidden="true"
       />
-      <p className="pl-2 text-[10px] font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500">
+      <p className="pl-2 text-[10px] font-semibold uppercase tracking-widest text-gray-600 dark:text-gray-300">
         Značenje
       </p>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 pl-2">

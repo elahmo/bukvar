@@ -74,14 +74,14 @@ describe('TimeTrackingConsentModal', () => {
   })
 
   test('does not render the X close button (force-choice modal)', () => {
-    const { container } = render(
+    render(
       <TimeTrackingConsentModal
         isOpen={true}
         handleEnable={() => {}}
         handleDisable={() => {}}
       />
     )
-    const closeButton = container.querySelector('svg.h-6.w-6.cursor-pointer')
+    const closeButton = screen.queryByRole('button', { name: 'Zatvori' })
     expect(closeButton).not.toBeInTheDocument()
   })
 })

@@ -62,17 +62,18 @@ export const SuggestWordModal = ({ isOpen, handleClose }: Props) => {
       >
         <input
           type="text"
+          aria-label="Unesi novu riječ"
           placeholder="Unesi novu riječ"
           value={word}
           onChange={(e) => setWord(e.target.value)}
-          className="w-full p-2 border border-gray-300 rounded"
+          className="w-full min-w-0 p-2 border border-gray-500 rounded text-gray-900"
           pattern="[a-zA-ZčćžšđČĆŽŠĐ]+"
           minLength={5}
           maxLength={7}
         />
         <button
           type="submit"
-          className="ml-2 bg-blue-500 text-white p-2 rounded hover:bg-blue-600"
+          className="ml-2 bg-blue-700 text-white p-2 rounded hover:bg-blue-800"
         >
           Pošalji
         </button>

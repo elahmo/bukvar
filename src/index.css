@@ -2,6 +2,138 @@
 @tailwind components;
 @tailwind utilities;
 
+.game-cell {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: 2.25rem;
+}
+
+@media (max-width: 375px) {
+  .game-cell {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.5rem;
+  }
+}
+
+.game-key {
+  height: 50px;
+}
+
+.large-keys .game-keyboard {
+  max-width: 40rem;
+  margin-inline: auto;
+  padding-inline: 4px;
+}
+
+.large-keys .game-key {
+  flex-grow: 1;
+  height: 60px;
+  margin-inline: 1px;
+  font-size: 1.125rem;
+}
+
+.game-key[data-status='enter'] {
+  font-size: 0.8125rem;
+  padding-inline: 3px;
+}
+
+.game-key[data-status='delete'] {
+  font-size: 1.25rem;
+}
+
+@media (max-width: 355px) {
+  .game-keyboard,
+  .large-keys .game-keyboard {
+    margin-inline: 0;
+    padding-inline: 2px;
+  }
+  .game-key,
+  .large-keys .game-key {
+    margin-inline: 0.5px;
+  }
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #172554;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+  z-index: 1;
+}
+
+.dark button:focus-visible,
+.dark a:focus-visible,
+.dark input:focus-visible {
+  outline-color: #fde047;
+  box-shadow: 0 0 0 2px #0f172a;
+}
+
+.feedback-mark {
+  display: none;
+  position: absolute;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.high-contrast .feedback-mark {
+  display: block;
+}
+
+.game-cell .feedback-mark {
+  right: 0;
+  top: 0;
+}
+
+.game-key .feedback-mark {
+  bottom: 1px;
+}
+
+html.high-contrast [data-status='correct'] {
+  color: white;
+  background: #123fad;
+  border-color: #123fad;
+}
+
+html.high-contrast [data-status='present'] {
+  color: #111827;
+  background: #ffda44;
+  border-color: #ffda44;
+}
+
+html.high-contrast [data-status='absent'] {
+  color: white;
+  background: #111827;
+  border-color: #111827;
+}
+
+.high-contrast .game-cell:not([data-status]),
+.high-contrast.dark [data-status='absent'] {
+  border-color: currentColor;
+}
+
+.high-contrast.dark .game-key:not(:focus-visible) {
+  box-shadow: inset 0 0 0 1px #cbd5e1;
+}
+
+.game-key:focus-visible {
+  z-index: 2;
+}
+
+.game-keyboard:focus {
+  outline: none;
+}
+
+@media (forced-colors: active) {
+  .feedback-mark {
+    display: block;
+  }
+  .game-key {
+    border: 1px solid ButtonText;
+  }
+}
+
 .cell-animation {
   animation: revealCharCell linear;
   animation-duration: 0.15s;
@@ -23,9 +155,20 @@
   }
 }
 
+/* Include dialogs rendered into a portal and seasonal decorations. */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation: none !important;
+  transition-duration: 0s !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .meaning-reveal {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
   }
 }
 
@@ -41,10 +184,6 @@
   100% {
     transform: scale(1);
   }
-}
-
-.shadowed {
-  text-shadow: 1px 1px 1px #000000;
 }
 
 /* Draggable/kickable toys (KickableEmoji): the World Cup football and the

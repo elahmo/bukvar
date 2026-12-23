@@ -1,3 +1,4 @@
+import { localDay } from './puzzleDate'
 import {
   GameStats,
   loadStatsFromLocalStorage,
@@ -17,6 +18,10 @@ export const addStatsForCompletedGame = (
   const stats = {
     ...gameStats,
     winDistribution: [...gameStats.winDistribution],
+    activity: {
+      ...gameStats.activity,
+      [localDay(new Date())]: count > 5 ? 0 : count + 1,
+    },
   }
 
   stats.totalGames += 1
