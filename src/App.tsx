@@ -8,6 +8,7 @@ import Plausible from 'plausible-tracker'
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import { Alert } from './components/alerts/Alert'
+import { TrophyToast } from './components/alerts/TrophyToast'
 import { SnowfallOverlay } from './components/effects/SnowfallOverlay'
 import { NewYearFireworks } from './components/effects/NewYearFireworks'
 import {
@@ -48,6 +49,7 @@ import {
 } from './lib/localStorage'
 import { addStatsForCompletedGame, loadStats } from './lib/stats'
 import { storage } from './lib/storage'
+import { newlyEarnedTrophies, Trophy } from './lib/trophies'
 import {
   CommunityStats,
   fetchCommunityStats,
@@ -138,7 +140,8 @@ function App() {
     const saved = storage.getItem('theme')
     return saved ? saved === 'dark' : prefersDarkMode
   })
-  const [successAlert, setSuccessAlert] = useState('')
+  const [winTrophies, setWinTrophies] = useState<Trophy[]>([])
+  const [successAlert, setSuccessAlert] = useState<string | null>(null)
   // Incrementing this fires a volley from <ConfettiCannons> (Bosna victory day).
   const [confettiFire, setConfettiFire] = useState(0)
   const [guesses, setGuesses] = useState<string[]>(() => {
@@ -389,25 +392,25 @@ function App() {
       if (celebrationActive) {
         setConfettiFire((c) => c + 1)
       }
-      const baseMsg =
-        WIN_MESSAGES[Math.floor(Math.random() * WIN_MESSAGES.length)]
+      // The trophy is the celebration on an unlock. Keep the usual time and
+      // percentile, without stacking two banners over the board.
+      const baseMsg = winTrophies.length
+        ? ''
+        : WIN_MESSAGES[Math.floor(Math.random() * WIN_MESSAGES.length)]
       const finalMs = todaySolveTimeMs
-      let winMsg =
-        finalMs !== null
-          ? `${baseMsg} ${SOLVE_TIME_TEXT} ${formatTime(finalMs)}.`
-          : baseMsg
+      const time =
+        finalMs !== null ? `${SOLVE_TIME_TEXT} ${formatTime(finalMs)}.` : ''
       // Best-effort community percentile, only if stats already loaded.
       const pct =
         community && finalMs !== null
           ? fasterThanPercent(community, Math.round(finalMs / 1000))
           : null
-      if (pct !== null) {
-        winMsg += `\n${COMMUNITY_FASTER_SHORT(pct)}`
-      }
-      setSuccessAlert(winMsg)
-      // Clear the win banner on schedule, but give the "Značenje" card an extra
-      // ~1.5s in view before the stats modal covers it (only if defined today).
-      setTimeout(() => setSuccessAlert(''), ALERT_TIME_MS)
+      const summary = [baseMsg, time].filter(Boolean).join(' ')
+      setSuccessAlert(
+        [summary, pct === null ? '' : COMMUNITY_FASTER_SHORT(pct)]
+          .filter(Boolean)
+          .join('\n')
+      )
       setTimeout(
         () => setIsStatsModalOpen(true),
         ALERT_TIME_MS + (todayMeaning ? 1500 : 0)
@@ -420,7 +423,20 @@ function App() {
         ALERT_TIME_MS + (todayMeaning ? 1500 : 0)
       )
     }
-  }, [isGameWon, isGameLost, todaySolveTimeMs, celebrationActive, community])
+  }, [
+    isGameWon,
+    isGameLost,
+    todaySolveTimeMs,
+    celebrationActive,
+    community,
+    winTrophies,
+  ])
+
+  useEffect(() => {
+    if (successAlert === null) return
+    const id = setTimeout(() => setSuccessAlert(null), ALERT_TIME_MS)
+    return () => clearTimeout(id)
+  }, [successAlert])
 
   const onChar = (value: string) => {
     if (isConsentPending) return
@@ -464,7 +480,13 @@ function App() {
       const finalMs = timingActive ? finishTimer() : null
       setTodaySolveTimeMs(finalMs)
       if (winningWord) {
-        setStats(addStatsForCompletedGame(stats, guesses.length, finalMs))
+        const nextStats = addStatsForCompletedGame(
+          stats,
+          guesses.length,
+          finalMs
+        )
+        setWinTrophies(newlyEarnedTrophies(stats, nextStats))
+        setStats(nextStats)
         plausible.trackEvent('gameWon', {
           props: {
             guesses: `${guesses.length}`,
@@ -680,11 +702,19 @@ function App() {
       />
       <Alert message={warning?.message ?? ''} isOpen={warning !== null} />
       <Alert message={CORRECT_WORD_MESSAGE(solution)} isOpen={lossAlertOpen} />
-      <Alert
-        message={successAlert}
-        isOpen={successAlert !== ''}
-        variant="success"
-      />
+      {winTrophies.length > 0 ? (
+        <TrophyToast
+          trophies={winTrophies}
+          details={successAlert ?? ''}
+          isOpen={successAlert !== null && !anyModalOpen}
+        />
+      ) : (
+        <Alert
+          message={successAlert ?? ''}
+          isOpen={successAlert !== null}
+          variant="success"
+        />
+      )}
     </main>
   )
 }

@@ -19,6 +19,17 @@ export type Trophy = {
 // 24-hour intervals, and never award tenure just for opening the page.
 const dayNumber = (day: string) => Date.parse(day + 'T00:00:00Z') / 86400000
 
+// An unopened gift may include older achievements. Only celebrate what
+// changed on this turn, independently of whether the shelf has been opened.
+export function newlyEarnedTrophies(before: GameStats, after: GameStats) {
+  const previous = new Set(
+    getTrophies(before)
+      .filter((t) => t.earned)
+      .map((t) => t.id)
+  )
+  return getTrophies(after).filter((t) => t.earned && !previous.has(t.id))
+}
+
 export function getTrophies(stats: GameStats): Trophy[] {
   const { winDistribution: dist, bestStreak, totalGames, bestTimeMs } = stats
   const wins = dist.reduce((sum, count) => sum + count, 0)

@@ -1,0 +1,42 @@
+.trophy-toast {
+  top: max(4px, env(safe-area-inset-top));
+  width: min(24rem, 100% - 8px);
+  z-index: 9; /* Above snowfall, below dialogs. */
+}
+
+/* Use the space above the board on tall phones, and the space above the
+   definition in landscape. On short screens stay within the header. */
+@media (min-height: 760px) and (max-width: 767px) {
+  .trophy-toast {
+    top: calc(max(8px, env(safe-area-inset-top)) + 48px);
+    width: min(20rem, 100% - 1.5rem);
+  }
+}
+
+@media (orientation: landscape) and (min-width: 550px) and (max-height: 540px) {
+  .trophy-toast {
+    top: calc(max(4px, env(safe-area-inset-top)) + 44px);
+    left: 39%;
+    width: min(20rem, 58% - env(safe-area-inset-right));
+  }
+}
+
+@media (max-height: 680px) {
+  .trophy-toast .trophy-prize {
+    padding-block: 4px;
+  }
+}
+
+.trophy-prize {
+  @apply border-amber-300 bg-gradient-to-br from-amber-50 to-orange-100 text-amber-900 dark:border-amber-500 dark:from-slate-800 dark:to-slate-900 dark:text-amber-50;
+}
+
+.trophy-prize-icon {
+  @apply flex shrink-0 items-center justify-center w-11 h-11 rounded-full border-2 border-amber-300 bg-white text-2xl shadow-sm;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .trophy-prize-icon {
+    animation: trophy-pop 450ms ease-out both;
+  }
+}

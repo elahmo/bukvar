@@ -123,6 +123,67 @@ test('warning duration restarts on repeat and only one warning is visible', () =
   expect(screen.queryByText('Riječ nije pronađena')).not.toBeInTheDocument()
 })
 
+test('a fresh win groups new trophies, hides the toast before stats, and leaves the gift unopened', () => {
+  const game = render(<App />)
+  key(solution[0])
+  advance(12000)
+  submit(solution.slice(1))
+  const toast = screen.getByText('Novi trofeji!').closest('[role="status"]')!
+  expect(toast).toHaveTextContent('Prvi pogodak')
+  expect(toast).toHaveTextContent('Iz prve')
+  expect(toast).toHaveTextContent('Munja')
+  expect(toast).toHaveTextContent('0:12')
+  expect(toast).toHaveTextContent(/\+\d/)
+  advance(3000)
+  advance(500)
+  expect(screen.queryByText('Novi trofeji!')).not.toBeInTheDocument()
+  expect(screen.queryByText('Otvori poklon')).not.toBeInTheDocument()
+  advance(1200)
+  expect(screen.getByText('Otvori poklon')).toBeInTheDocument()
+  expect(localStorage.getItem('trophyShelf')).toBeNull()
+  game.unmount()
+  render(<App />)
+  expect(screen.queryByText('Novi trofeji!')).not.toBeInTheDocument()
+})
+
+test('an untimed win shows only the new trophy, not older unopened ones', () => {
+  seed([wrong, wrong])
+  localStorage.timeTrackingPreference = '"off"'
+  localStorage.gameStats = JSON.stringify({
+    winDistribution: [0, 0, 2, 0, 0, 0],
+    totalGames: 2,
+    currentStreak: 2,
+    bestStreak: 2,
+    gamesFailed: 0,
+    successRate: 100,
+    activity: { [puzzleDay]: 3 },
+  })
+  render(<App />)
+  submit(solution)
+  const toast = screen.getByText('Novi trofej!').closest('[role="status"]')!
+  expect(toast).toHaveTextContent('Dobar početak')
+  expect(toast).not.toHaveTextContent('Prvi pogodak')
+  expect(toast).not.toHaveTextContent('Riješeno za')
+})
+
+test('a win without new trophies keeps the normal win message', () => {
+  seed([wrong, wrong])
+  localStorage.timeTrackingPreference = '"off"'
+  localStorage.gameStats = JSON.stringify({
+    winDistribution: [0, 0, 3, 0, 0, 0],
+    totalGames: 3,
+    currentStreak: 3,
+    bestStreak: 3,
+    gamesFailed: 0,
+    successRate: 100,
+    activity: { [puzzleDay]: 3 },
+  })
+  render(<App />)
+  submit(solution)
+  expect(screen.queryByText(/Novi trofej/)).not.toBeInTheDocument()
+  expect(screen.getByRole('status')).not.toBeEmptyDOMElement()
+})
+
 test('snow stops when the game is hidden or covered', () => {
   render(<App />)
   expect(screen.getByTestId('snow')).toBeInTheDocument()
