@@ -1,15 +1,15 @@
 {
   "files": {
-    "main.css": "/bukvar/static/css/main.2f636460.css",
-    "main.js": "/bukvar/static/js/main.7a917951.js",
+    "main.css": "/bukvar/static/css/main.65d2dce7.css",
+    "main.js": "/bukvar/static/js/main.98314999.js",
     "static/js/787.bd92c815.chunk.js": "/bukvar/static/js/787.bd92c815.chunk.js",
     "index.html": "/bukvar/index.html",
-    "main.2f636460.css.map": "/bukvar/static/css/main.2f636460.css.map",
-    "main.7a917951.js.map": "/bukvar/static/js/main.7a917951.js.map",
+    "main.65d2dce7.css.map": "/bukvar/static/css/main.65d2dce7.css.map",
+    "main.98314999.js.map": "/bukvar/static/js/main.98314999.js.map",
     "787.bd92c815.chunk.js.map": "/bukvar/static/js/787.bd92c815.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.2f636460.css",
-    "static/js/main.7a917951.js"
+    "static/css/main.65d2dce7.css",
+    "static/js/main.98314999.js"
   ]
 }

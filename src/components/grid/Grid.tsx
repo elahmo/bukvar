@@ -12,8 +12,8 @@ export const Grid = ({ guesses, currentGuess }: Props) => {
     guesses.length < 5 ? Array.from(Array(5 - guesses.length)) : []
 
   return (
-    <section className="pb-2 relative" aria-label="Ploča za igru">
-      <div className="p-4 relative overflow-hidden">
+    <section className="game-board relative" aria-label="Ploča za igru">
+      <div className="relative overflow-hidden">
         <div className="sparkle" style={{ top: '10px', left: '20px' }}></div>
         <div className="sparkle" style={{ top: '30px', right: '25px' }}></div>
         <div className="sparkle" style={{ bottom: '15px', left: '30px' }}></div>

@@ -95,7 +95,10 @@ test('a timed loss shows the same time before and after reload without affecting
   )
   const game = render(<App />)
   submit(wrong)
-  advance(5000)
+  expect(screen.getByText(/tražena riječ/)).toBeInTheDocument()
+  advance(3000)
+  advance(2000) // Allow the alert's exit transition and the statistics dialog.
+  expect(screen.queryByText(/tražena riječ/)).not.toBeInTheDocument()
   expect(screen.getByText('1:37')).toBeInTheDocument()
   expect(JSON.parse(localStorage.gameStats).bestTimeMs).toBeUndefined()
   game.unmount()

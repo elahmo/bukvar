@@ -125,6 +125,15 @@ function App() {
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false)
   const [isSuggestWordModalOpen, setIsSuggestWordModalOpen] = useState(false)
   const [isGameLost, setIsGameLost] = useState(false)
+  const [lossAlertOpen, setLossAlertOpen] = useState(false)
+  useEffect(() => {
+    if (!isGameLost) return
+    setLossAlertOpen(true)
+    // The definition keeps the answer visible. Don't cover the header forever.
+    if (!todayMeaning) return
+    const id = setTimeout(() => setLossAlertOpen(false), ALERT_TIME_MS)
+    return () => clearTimeout(id)
+  }, [isGameLost])
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const saved = storage.getItem('theme')
     return saved ? saved === 'dark' : prefersDarkMode
@@ -486,7 +495,7 @@ function App() {
   }
 
   return (
-    <main className="py-2 max-w-7xl mx-auto sm:px-6 lg:px-8">
+    <main className="game-shell mx-auto">
       {winterThemeActive && !settings.reduceMotion && !paused && (
         <SnowfallOverlay isDarkMode={isDarkMode} />
       )}
@@ -518,7 +527,7 @@ function App() {
           introVy={40}
         />
       )}
-      <header className="flex max-w-sm mx-auto items-center mb-2 mt-2">
+      <header className="flex w-full max-w-sm mx-auto items-center">
         <h1 className="text-xl ml-2.5 grow font-bold dark:text-white relative">
           {winterThemeActive && (
             <svg
@@ -575,7 +584,7 @@ function App() {
           <button
             key={label}
             type="button"
-            className="p-2.5 rounded dark:text-white hover:bg-gray-100 dark:hover:bg-slate-700"
+            className="flex items-center justify-center w-[44px] h-[44px] shrink-0 rounded dark:text-white hover:bg-gray-100 dark:hover:bg-slate-700"
             aria-label={label}
             aria-haspopup="dialog"
             onClick={() => open(true)}
@@ -592,20 +601,31 @@ function App() {
           Možeš igrati, ali se dio podataka možda neće sačuvati na ovom uređaju.
         </p>
       )}
-      <Grid guesses={guesses} currentGuess={currentGuess} />
-      {(isGameWon || isGameLost) && todayMeaning ? (
-        <WordMeaning word={solution} entry={todayMeaning} />
-      ) : (
-        <Keyboard
-          onChar={onChar}
-          onDelete={onDelete}
-          onEnter={onEnter}
-          guesses={guesses}
-          disabled={anyModalOpen || isConsentPending}
-          showSnow={winterThemeActive && !settings.reduceMotion}
-          isDarkMode={isDarkMode}
-        />
-      )}
+      <div className="game-play">
+        <Grid guesses={guesses} currentGuess={currentGuess} />
+        <div className="game-controls">
+          {(isGameWon || isGameLost) && todayMeaning ? (
+            <WordMeaning word={solution} entry={todayMeaning} />
+          ) : (
+            <Keyboard
+              onChar={onChar}
+              onDelete={onDelete}
+              onEnter={onEnter}
+              guesses={guesses}
+              disabled={anyModalOpen || isConsentPending}
+              showSnow={winterThemeActive && !settings.reduceMotion}
+              isDarkMode={isDarkMode}
+            />
+          )}
+          <button
+            type="button"
+            className="mx-auto mt-[4px] flex min-h-[40px] items-center px-4 rounded-lg text-sm font-medium text-indigo-800 bg-indigo-100 hover:bg-indigo-200 select-none"
+            onClick={() => setIsAboutModalOpen(true)}
+          >
+            {ABOUT_GAME_MESSAGE}
+          </button>
+        </div>
+      </div>
       <InfoModal
         isOpen={isInfoModalOpen}
         handleClose={() => setIsInfoModalOpen(false)}
@@ -658,16 +678,8 @@ function App() {
         onAccessibilityChange={update}
         handleRefresh={() => window.location.reload()}
       />
-
-      <button
-        type="button"
-        className="mx-auto mt-2 flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-indigo-700 bg-indigo-100 hover:bg-indigo-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 select-none"
-        onClick={() => setIsAboutModalOpen(true)}
-      >
-        {ABOUT_GAME_MESSAGE}
-      </button>
       <Alert message={warning?.message ?? ''} isOpen={warning !== null} />
-      <Alert message={CORRECT_WORD_MESSAGE(solution)} isOpen={isGameLost} />
+      <Alert message={CORRECT_WORD_MESSAGE(solution)} isOpen={lossAlertOpen} />
       <Alert
         message={successAlert}
         isOpen={successAlert !== ''}
