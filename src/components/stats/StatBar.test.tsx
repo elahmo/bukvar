@@ -18,7 +18,13 @@ const baseStats: GameStats = {
 
 describe('StatBar — time row visibility', () => {
   test('hides the time row when no timed games have been recorded', () => {
-    render(<StatBar gameStats={baseStats} isTimeTrackingEnabled={true} todaySolveTimeMs={null} />)
+    render(
+      <StatBar
+        gameStats={baseStats}
+        isTimeTrackingEnabled={true}
+        todaySolveTimeMs={null}
+      />
+    )
     expect(screen.queryByText(BEST_TIME_TEXT)).not.toBeInTheDocument()
     expect(screen.queryByText(AVG_TIME_TEXT)).not.toBeInTheDocument()
   })
@@ -30,7 +36,13 @@ describe('StatBar — time row visibility', () => {
       totalTimeMs: 120_000,
       timedGames: 2,
     }
-    render(<StatBar gameStats={stats} isTimeTrackingEnabled={true} todaySolveTimeMs={null} />)
+    render(
+      <StatBar
+        gameStats={stats}
+        isTimeTrackingEnabled={true}
+        todaySolveTimeMs={null}
+      />
+    )
     expect(screen.getByText(BEST_TIME_TEXT)).toBeInTheDocument()
     expect(screen.getByText(AVG_TIME_TEXT)).toBeInTheDocument()
     expect(screen.getByText('0:45')).toBeInTheDocument() // best
@@ -64,14 +76,27 @@ describe('StatBar — time row visibility', () => {
       totalTimeMs: 120_000,
       timedGames: 2,
     }
-    render(<StatBar gameStats={stats} isTimeTrackingEnabled={false} todaySolveTimeMs={null} />)
+    render(
+      <StatBar
+        gameStats={stats}
+        isTimeTrackingEnabled={false}
+        todaySolveTimeMs={null}
+      />
+    )
     expect(screen.queryByText(BEST_TIME_TEXT)).not.toBeInTheDocument()
     expect(screen.queryByText(AVG_TIME_TEXT)).not.toBeInTheDocument()
   })
 
   test('always shows the non-time stats row', () => {
-    render(<StatBar gameStats={baseStats} isTimeTrackingEnabled={false} todaySolveTimeMs={null} />)
-    expect(screen.getByText('Ukupno pokušaja')).toBeInTheDocument()
+    render(
+      <StatBar
+        gameStats={baseStats}
+        isTimeTrackingEnabled={false}
+        todaySolveTimeMs={null}
+      />
+    )
+    expect(screen.getByText('Odigrano')).toBeInTheDocument()
+    expect(screen.getByText('Uspješnost')).toBeInTheDocument()
     expect(screen.getByText('Najbolji niz')).toBeInTheDocument()
   })
 })

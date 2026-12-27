@@ -32,11 +32,11 @@ export const CORRECT_WORD_MESSAGE = (solution: string) =>
 export const ENTER_TEXT = 'Pošalji'
 export const DELETE_TEXT = '←'
 export const STATISTICS_TITLE = 'Statistika'
-export const GUESS_DISTRIBUTION_TEXT = 'Distribucija pokušaja'
+export const GUESS_DISTRIBUTION_TEXT = 'Raspodjela pokušaja'
 export const NEW_WORD_TEXT = 'Nova riječ za'
 export const SHARE_TEXT = 'Podijeli'
-export const TOTAL_TRIES_TEXT = 'Ukupno pokušaja'
-export const SUCCESS_RATE_TEXT = 'Procenat uspješnosti'
+export const TOTAL_TRIES_TEXT = 'Odigrano'
+export const SUCCESS_RATE_TEXT = 'Uspješnost'
 export const CURRENT_STREAK_TEXT = 'Trenutni niz'
 export const BEST_STREAK_TEXT = 'Najbolji niz'
 export const SOLVE_TIME_TEXT = 'Riješeno za'
@@ -46,12 +46,10 @@ export const AVG_TIME_TEXT = 'Prosječno vrijeme'
 
 export const TIME_TRACKING_CONSENT_TITLE = 'Mjerenje vremena'
 export const TIME_TRACKING_CONSENT_BODY =
-  'Bukvar sada može mjeriti koliko ti treba da pogodiš današnju riječ. Štoperica kreće s prvim slovom i pauzira kada ne igraš aktivno ili si u drugom prozoru.'
-export const TIME_TRACKING_CONSENT_BODY_2 =
-  'Ako ti to stvara pritisak, bez pritiska, isključi! Bukvar ostaje ista igra.'
+  'Želiš li znati koliko ti treba za pogodak? Štoperica kreće s prvim slovom i pauzira kad napustiš igru.'
 export const TIME_TRACKING_CONSENT_HINT =
-  'Ovo uvijek možeš promijeniti u postavkama.'
-export const TIME_TRACKING_CONSENT_ENABLE = 'Uključi mjerenje'
+  'Odluku možeš promijeniti u postavkama.'
+export const TIME_TRACKING_CONSENT_ENABLE = 'Uključi'
 export const TIME_TRACKING_CONSENT_DISABLE = 'Ne, hvala'
 
 // Community ("Današnji igrači bukvara") stats

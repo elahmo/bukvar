@@ -2,7 +2,6 @@ import { BaseModal } from './BaseModal'
 import {
   TIME_TRACKING_CONSENT_TITLE,
   TIME_TRACKING_CONSENT_BODY,
-  TIME_TRACKING_CONSENT_BODY_2,
   TIME_TRACKING_CONSENT_HINT,
   TIME_TRACKING_CONSENT_ENABLE,
   TIME_TRACKING_CONSENT_DISABLE,
@@ -26,31 +25,28 @@ export const TimeTrackingConsentModal = ({
       handleClose={() => {}}
       dismissible={false}
     >
-      <p className="text-sm text-gray-800 dark:text-gray-300">
+      <p className="mx-auto mt-3 max-w-xs text-sm text-slate-600 dark:text-slate-300">
         {TIME_TRACKING_CONSENT_BODY}
       </p>
-      <p className="text-sm text-gray-500 mt-2 dark:text-gray-300">
-        {TIME_TRACKING_CONSENT_BODY_2}
-      </p>
-      <p className="text-xs text-gray-600 mt-3 dark:text-gray-300">
-        {TIME_TRACKING_CONSENT_HINT}
-      </p>
-      <div className="mt-5 flex flex-col gap-2">
-        <button
-          type="button"
-          onClick={handleEnable}
-          className="w-full rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:text-sm"
-        >
-          {TIME_TRACKING_CONSENT_ENABLE}
-        </button>
+      <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={handleDisable}
-          className="w-full rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-700 sm:text-sm"
+          className="flex-1 min-h-[44px] rounded-lg border border-slate-300 px-2 py-2 bg-slate-100 font-semibold text-slate-900 hover:bg-slate-200 dark:bg-slate-900 dark:text-white dark:border-slate-600 dark:hover:bg-slate-700"
         >
           {TIME_TRACKING_CONSENT_DISABLE}
         </button>
+        <button
+          type="button"
+          onClick={handleEnable}
+          className="flex-1 min-h-[44px] rounded-lg px-2 py-2 bg-indigo-600 font-semibold text-white hover:bg-indigo-700"
+        >
+          {TIME_TRACKING_CONSENT_ENABLE}
+        </button>
       </div>
+      <p className="text-xs text-slate-600 mt-3 dark:text-slate-300">
+        {TIME_TRACKING_CONSENT_HINT}
+      </p>
     </BaseModal>
   )
 }

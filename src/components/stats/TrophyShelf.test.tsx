@@ -17,7 +17,7 @@ const win: GameStats = {
   bestStreak: 1,
 }
 const shelf = (stats: GameStats) => (
-  <TrophyShelf stats={stats}>Distribucija pokušaja</TrophyShelf>
+  <TrophyShelf stats={stats}>Raspodjela pokušaja</TrophyShelf>
 )
 const click = (name: RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }))
@@ -28,7 +28,7 @@ test('browse the locked collection without a game or a gift', () => {
   render(shelf(empty))
   expect(screen.queryByText('Otvori poklon')).not.toBeInTheDocument()
   click(/Pogledaj zbirku/)
-  expect(screen.queryByText('Distribucija pokušaja')).not.toBeInTheDocument()
+  expect(screen.queryByText('Raspodjela pokušaja')).not.toBeInTheDocument()
   expect(screen.getByText('Iz prve')).toBeInTheDocument()
   expect(
     screen.queryByRole('button', { name: /Istakni/ })
@@ -36,7 +36,7 @@ test('browse the locked collection without a game or a gift', () => {
   click(/Kalendar/)
   expect(screen.getByText('0/100')).toBeInTheDocument()
   click(/Nazad na statistiku/)
-  expect(screen.getByText('Distribucija pokušaja')).toBeInTheDocument()
+  expect(screen.getByText('Raspodjela pokušaja')).toBeInTheDocument()
 })
 
 test('a gift waits until opened, is shown once, and the favorite survives a reload', () => {

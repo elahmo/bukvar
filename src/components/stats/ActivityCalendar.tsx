@@ -129,7 +129,7 @@ export const ActivityCalendar = ({
       </div>
       {!dates.length && (
         <p className="text-xs mt-2">
-          Kalendar će se popunjavati od sljedeće završene igre.
+          Završi današnju igru i ovdje ćeš vidjeti svoj rezultat.
         </p>
       )}
     </section>

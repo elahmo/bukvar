@@ -64,13 +64,11 @@ test('a new win replaces the welcome show; no replay on reload or modal close', 
 })
 
 test('system reduced motion suppresses all fireworks and timers', () => {
-  window.matchMedia = jest
-    .fn()
-    .mockReturnValue({
-      matches: true,
-      addListener: jest.fn(),
-      removeListener: jest.fn(),
-    })
+  window.matchMedia = jest.fn().mockReturnValue({
+    matches: true,
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
+  })
   const { rerender } = render(<NewYearFireworks {...props} />)
   tick(700)
   expect(fireworks()).toBeNull()

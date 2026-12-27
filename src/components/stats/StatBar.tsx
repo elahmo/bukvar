@@ -24,7 +24,7 @@ const StatItem = ({
   value: string | number
 }) => {
   return (
-    <div className="w-1/4 px-1 text-center dark:text-white">
+    <div className="px-1 text-center dark:text-white">
       <div className="text-2xl font-bold">{value}</div>
       <div className="text-[11px] leading-tight">{label}</div>
     </div>
@@ -35,7 +35,7 @@ const StatItem = ({
 // values don't crowd each other.
 const TimeStat = ({ label, value }: { label: string; value: string }) => {
   return (
-    <div className="px-4 text-center dark:text-white">
+    <div className="min-w-0 flex-1 px-1 text-center dark:text-white">
       <div className="text-xl font-bold">{value}</div>
       <div className="text-[11px] leading-tight">{label}</div>
     </div>
@@ -59,7 +59,7 @@ export const StatBar = ({
 
   return (
     <>
-      <div className="flex justify-center my-1 divide-x divide-gray-300 dark:divide-gray-600">
+      <div className="stats-summary grid grid-cols-4 my-1">
         <StatItem label={TOTAL_TRIES_TEXT} value={gameStats.totalGames} />
         <StatItem
           label={SUCCESS_RATE_TEXT}
