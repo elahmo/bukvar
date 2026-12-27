@@ -1,22 +1,8 @@
 import { useState } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/outline'
 import { GameStats } from '../../lib/localStorage'
-import { localDay } from '../../lib/puzzleDate'
+import { formatPuzzleDay, localDay, months } from '../../lib/puzzleDate'
 
-const months = [
-  'Januar',
-  'Februar',
-  'Mart',
-  'April',
-  'Maj',
-  'Juni',
-  'Juli',
-  'August',
-  'Septembar',
-  'Oktobar',
-  'Novembar',
-  'Decembar',
-]
 const weekdays = ['Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub', 'Ned']
 const nav =
   'p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-default'
@@ -92,9 +78,7 @@ export const ActivityCalendar = ({
               : future
               ? 'Još nije dostupno'
               : 'Bez rezultata'
-          const label = `${i + 1}. ${months[
-            month
-          ].toLowerCase()} ${year}. — ${result}`
+          const label = `${formatPuzzleDay(day)} — ${result}`
           return (
             <time
               key={day}

@@ -65,7 +65,7 @@ test.each(['denied', 'missing', 'throws'])(
 )
 
 test.each(['success', 'AbortError', 'NotAllowedError'])(
-  'native share %s never changes the clipboard',
+  'native share %s keeps a backup of the same result',
   async (mode) => {
     if (mode !== 'success')
       share.mockRejectedValue(new DOMException('error', mode))
@@ -74,11 +74,47 @@ test.each(['success', 'AbortError', 'NotAllowedError'])(
       click('Podijeli')
     })
     expect(share).toHaveBeenCalledWith({ text })
-    expect(writeText).not.toHaveBeenCalled()
+    expect(writeText).toHaveBeenCalledTimes(1)
+    expect(writeText).toHaveBeenCalledWith(text)
     expect(Boolean(screen.queryByText(/Dijeljenje nije/))).toBe(
       mode === 'NotAllowedError'
     )
+    expect(screen.getByText('Kopirano')).toBeInTheDocument()
+  }
+)
+
+test('starts sharing on the same tap without waiting for clipboard permission', async () => {
+  let done!: () => void
+  writeText.mockReturnValue(
+    new Promise<void>((resolve) => {
+      done = resolve
+    })
+  )
+  render(<ResultActions text={text} />)
+  click('Podijeli')
+  expect(share).toHaveBeenCalledWith({ text })
+  expect(writeText.mock.invocationCallOrder[0]).toBeLessThan(
+    share.mock.invocationCallOrder[0]
+  )
+  expect(screen.queryByText('Kopirano')).not.toBeInTheDocument()
+  await act(async () => done())
+  expect(screen.getByText('Kopirano')).toBeInTheDocument()
+})
+
+test.each(['AbortError', 'NotAllowedError'])(
+  'share %s with rejected clipboard offers manual copy',
+  async (mode) => {
+    writeText.mockRejectedValue(new DOMException('Denied', 'NotAllowedError'))
+    share.mockRejectedValue(new DOMException('Closed', mode))
+    render(<ResultActions text={text} />)
+    click('Podijeli')
+    expect(await screen.findByRole('textbox')).toHaveValue(text)
     expect(screen.queryByText('Kopirano')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      mode === 'AbortError'
+        ? 'Kopiranje nije uspjelo'
+        : 'Dijeljenje i kopiranje nisu uspjeli'
+    )
   }
 )
 
@@ -89,6 +125,8 @@ test('native share works without clipboard access', async () => {
     click('Podijeli')
   })
   expect(share).toHaveBeenCalledWith({ text })
+  expect(screen.queryByText('Kopirano')).not.toBeInTheDocument()
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
 })
 
 test.each(['absent', 'unsupported', 'throws'])(

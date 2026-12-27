@@ -1,3 +1,9 @@
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import { ChevronRightIcon } from '@heroicons/react/outline'
+import { Dictionary } from '../stats/Dictionary'
+import { getDictionary } from '../../lib/dictionary'
+import type { FavoriteWords } from '../../lib/useFavoriteWords'
+import { puzzleDay } from '../../lib/words'
 import { ResultActions } from '../stats/ResultActions'
 import { StatBar } from '../stats/StatBar'
 import { TrophyShelf } from '../stats/TrophyShelf'
@@ -19,6 +25,9 @@ import {
 type Props = {
   isOpen: boolean
   handleClose: () => void
+  dictionaryOpen: boolean
+  setDictionaryOpen: (open: boolean) => void
+  favorites: FavoriteWords
   guesses: string[]
   gameStats: GameStats
   isGameLost: boolean
@@ -45,9 +54,21 @@ const Legend = () => (
   </div>
 )
 
-export const StatsModal = ({
-  isOpen,
-  handleClose,
+export const StatsModal = (props: Props) => (
+  <BaseModal
+    title={props.dictionaryOpen ? 'Moj rječnik' : STATISTICS_TITLE}
+    isOpen={props.isOpen}
+    handleClose={props.handleClose}
+  >
+    <StatsContent {...props} />
+  </BaseModal>
+)
+
+// Mount the collection only inside the dialog, not while typing guesses.
+const StatsContent = ({
+  dictionaryOpen,
+  setDictionaryOpen,
+  favorites,
   guesses,
   gameStats,
   isGameLost,
@@ -57,22 +78,63 @@ export const StatsModal = ({
   community,
 }: Props) => {
   const justFinished = isGameWon || isGameLost
+  const attempts = isGameWon ? guesses.length : isGameLost ? 0 : null
+  const entries = useMemo(
+    () => getDictionary(gameStats.activity, puzzleDay, attempts),
+    [gameStats.activity, attempts]
+  )
+  const dictionaryButton = useRef<HTMLButtonElement>(null)
+  const wasDictionaryOpen = useRef(false)
+  useLayoutEffect(() => {
+    if (wasDictionaryOpen.current && !dictionaryOpen)
+      dictionaryButton.current?.focus()
+    wasDictionaryOpen.current = dictionaryOpen
+  }, [dictionaryOpen])
   // guesses includes the winning word, so its length is the guess count (1..6);
   // the matching row (0-indexed) gets the orange "you, today" highlight.
   const highlightIndex = community && isGameWon ? guesses.length - 1 : undefined
 
+  if (dictionaryOpen)
+    return (
+      <Dictionary
+        entries={entries}
+        favorites={favorites}
+        onBack={() => setDictionaryOpen(false)}
+      />
+    )
   return (
-    <BaseModal
-      title={STATISTICS_TITLE}
-      isOpen={isOpen}
-      handleClose={handleClose}
-    >
+    <>
       <StatBar
         gameStats={gameStats}
         isTimeTrackingEnabled={isTimeTrackingEnabled}
         todaySolveTimeMs={todaySolveTimeMs}
       />
       <TrophyShelf stats={gameStats}>
+        <button
+          type="button"
+          ref={dictionaryButton}
+          onClick={() => setDictionaryOpen(true)}
+          className="mb-3 flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 text-gray-900 px-3 py-2 dark:bg-slate-900/50 dark:text-gray-100 dark:border-slate-600"
+        >
+          <span aria-hidden="true" className="text-3xl">
+            📖
+          </span>
+          <span className="flex-1 text-left">
+            <strong className="flex justify-between gap-2 text-sm">
+              Moj rječnik{' '}
+              <span className="text-blue-700 dark:text-blue-300 tabular-nums">
+                {entries.length}
+              </span>
+            </strong>
+            <span className="block text-xs text-slate-600 dark:text-slate-300">
+              Riječi iz završenih igara
+            </span>
+          </span>
+          <ChevronRightIcon
+            aria-hidden="true"
+            className="w-5 h-5 text-blue-700 dark:text-blue-300"
+          />
+        </button>
         {gameStats.totalGames > 0 && (
           <>
             <h4 className="text-base leading-5 font-medium text-gray-900 dark:text-gray-100">
@@ -101,6 +163,6 @@ export const StatsModal = ({
           />
         )}
       </TrophyShelf>
-    </BaseModal>
+    </>
   )
 }

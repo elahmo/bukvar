@@ -14,7 +14,33 @@ import {
 import { canShareResult } from '../../lib/share'
 import { tomorrow } from '../../lib/words'
 
-type Feedback = 'idle' | 'pending' | 'copied' | 'manual' | 'shareFailed'
+type Feedback =
+  | 'idle'
+  | 'pending'
+  | 'copied'
+  | 'manual'
+  | 'shareFailed'
+  | 'shareFailedCopied'
+
+async function copyResult(text: string) {
+  try {
+    if (typeof navigator.clipboard?.writeText !== 'function') return false
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function shareResult(text: string) {
+  try {
+    await navigator.share({ text })
+    return 'shared'
+  } catch (error) {
+    return (error as Error)?.name === 'AbortError' ? 'cancelled' : 'failed'
+  }
+}
+
 const button =
   'flex flex-1 items-center justify-center gap-2 min-h-[44px] rounded-lg font-semibold disabled:opacity-70'
 const primary = 'bg-indigo-600 text-white hover:bg-indigo-700'
@@ -24,7 +50,8 @@ export const ResultActions = ({ text }: { text: string }) => {
   const field = useRef<HTMLTextAreaElement>(null)
   const mounted = useRef(true)
   const shareable = canShareResult(text)
-  const copied = feedback === 'copied'
+  const copied = feedback === 'copied' || feedback === 'shareFailedCopied'
+  const manual = feedback === 'manual' || feedback === 'shareFailed'
   const CopyIcon = copied ? CheckIcon : DuplicateIcon
   useEffect(() => {
     mounted.current = true
@@ -40,26 +67,19 @@ export const ResultActions = ({ text }: { text: string }) => {
 
   async function send(action: 'copy' | 'share') {
     setFeedback('pending')
-    // Both APIs may require a direct tap. Never copy as a side effect of sharing.
-    try {
-      if (action === 'share') {
-        await navigator.share({ text })
-        if (mounted.current) setFeedback('idle')
-      } else {
-        if (typeof navigator.clipboard?.writeText !== 'function') {
-          setFeedback('manual')
-          return
-        }
-        await navigator.clipboard.writeText(text)
-        if (mounted.current) setFeedback('copied')
-      }
-    } catch (error) {
-      if (!mounted.current) return
-      if (action === 'copy') setFeedback('manual')
-      else
-        setFeedback(
-          (error as Error)?.name === 'AbortError' ? 'idle' : 'shareFailed'
-        )
+    // Start both on the tap: share can consume user activation, and waiting
+    // for either promise before starting the other can lose it on mobile.
+    const [didCopy, shareOutcome] = await Promise.all([
+      copyResult(text),
+      action === 'share' ? shareResult(text) : null,
+    ])
+    if (!mounted.current) return
+    if (shareOutcome === 'failed') {
+      setFeedback(didCopy ? 'shareFailedCopied' : 'shareFailed')
+    } else if (didCopy) {
+      setFeedback('copied')
+    } else {
+      setFeedback(shareOutcome === 'shared' ? 'idle' : 'manual')
     }
   }
 
@@ -94,6 +114,8 @@ export const ResultActions = ({ text }: { text: string }) => {
             type="button"
             className={`${button} ${primary}`}
             disabled={feedback === 'pending'}
+            aria-label={SHARE_TEXT}
+            title="Podijeli rezultat i pokušaj ga kopirati"
             onClick={() => send('share')}
           >
             <ShareIcon aria-hidden="true" className="w-5 h-5" />
@@ -102,10 +124,18 @@ export const ResultActions = ({ text }: { text: string }) => {
         )}
       </div>
       <div role="status" className="text-sm text-left">
-        {copied && <span className="sr-only">Rezultat je kopiran.</span>}
+        {feedback === 'copied' && (
+          <span className="sr-only">Rezultat je kopiran.</span>
+        )}
+        {feedback === 'shareFailedCopied' && (
+          <p className="mt-2">
+            Dijeljenje nije uspjelo, ali je rezultat kopiran.
+          </p>
+        )}
         {feedback === 'shareFailed' && (
           <p className="mt-2">
-            Dijeljenje nije uspjelo. Pokušaj kopirati rezultat.
+            Dijeljenje i kopiranje nisu uspjeli. Označi tekst i kopiraj ga
+            ručno.
           </p>
         )}
         {feedback === 'manual' && (
@@ -114,7 +144,7 @@ export const ResultActions = ({ text }: { text: string }) => {
           </p>
         )}
       </div>
-      {feedback === 'manual' && (
+      {manual && (
         <div className="text-left">
           <textarea
             readOnly

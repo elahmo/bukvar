@@ -1,0 +1,110 @@
+.dictionary-list {
+  --list-height: min(41rem, 100vh - 8rem);
+  max-height: var(--list-height);
+  min-height: 12rem;
+  padding: 0 3px 4px;
+  margin-inline: -3px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 6.75rem;
+  scrollbar-width: thin;
+}
+@supports (height: 100dvh) {
+  .dictionary-list {
+    --list-height: min(41rem, 100dvh - 8rem);
+  }
+}
+/* Keep the search field still while filtering a collection. */
+.dictionary-list.has-collection {
+  height: var(--list-height);
+}
+.dictionary-tools {
+  @apply sticky top-0 z-10 pt-1 pb-2 bg-white dark:bg-gray-800;
+}
+.dictionary-tools input:placeholder-shown {
+  padding-right: 0.5rem;
+}
+.dictionary-filters {
+  @apply flex items-stretch gap-1 mt-2 text-xs font-semibold text-slate-600 dark:text-slate-300;
+}
+.dictionary-filters button {
+  @apply flex flex-auto items-center justify-center flex-wrap gap-x-1 min-h-[40px] px-1 rounded-lg;
+}
+.dictionary-filters [aria-pressed='true'] {
+  @apply bg-blue-600 text-white;
+}
+.dictionary-filters span {
+  @apply text-[11px] tabular-nums;
+}
+.dictionary-card {
+  @apply relative rounded-xl border border-blue-100 bg-blue-50 dark:bg-blue-900/30 dark:border-blue-800 pl-4 pr-3 pt-3 pb-1;
+}
+.dictionary-card::before {
+  content: '';
+  @apply absolute w-1 bg-amber-400 left-0 top-4 bottom-4 rounded-r;
+}
+.dictionary-caption {
+  @apply flex items-center gap-1.5 pr-8 font-bold text-[11px] text-blue-800 dark:text-blue-200 tracking-widest uppercase;
+}
+.dictionary-tiles {
+  @apply flex gap-1 my-2;
+}
+.dictionary-tiles span {
+  @apply flex items-center justify-center w-9 min-w-0 rounded-md bg-blue-600 text-white text-[22px] font-bold;
+  aspect-ratio: 1;
+}
+.dictionary-tiles .digraph {
+  @apply text-[17px] tracking-tight;
+}
+.dictionary-detail .dictionary-card {
+  @apply pb-4 mt-4;
+}
+.dictionary-detail .dictionary-tiles {
+  @apply my-4;
+}
+.dictionary-detail .dictionary-tiles span {
+  @apply w-11;
+}
+.dictionary-history div {
+  @apply flex flex-wrap gap-1 items-center justify-between border-t border-slate-200 dark:border-slate-600 text-sm py-3;
+}
+.dictionary-history dt {
+  @apply text-slate-600 dark:text-slate-300;
+}
+.dictionary-history dd {
+  @apply font-semibold;
+}
+.dictionary-result {
+  @apply inline-block text-xs font-bold rounded-md px-1.5 py-0.5 tabular-nums text-blue-800 bg-blue-100 dark:text-blue-200 dark:bg-blue-900;
+}
+.dictionary-result.loss {
+  @apply text-orange-800 bg-orange-100 dark:bg-orange-900 dark:text-orange-100;
+}
+.dictionary-link,
+.dictionary-nav {
+  @apply flex justify-center items-center gap-1 rounded-lg min-h-[40px] text-[13px] text-blue-700 dark:text-blue-300 font-semibold hover:underline;
+}
+.dictionary-nav {
+  @apply flex-1 min-h-[44px] bg-blue-50 dark:bg-blue-900/50;
+}
+.dictionary-link svg,
+.dictionary-nav svg,
+.dictionary-caption svg {
+  @apply w-4 h-4 shrink-0;
+}
+.dictionary-row {
+  @apply flex-1 min-w-0 text-left py-2.5 rounded hover:bg-slate-50 dark:hover:bg-slate-700;
+}
+@media (max-height: 480px) {
+  .dictionary-tools {
+    position: static;
+  }
+  .dictionary-list {
+    scroll-padding-top: 4px;
+  }
+}
+@media (forced-colors: active) {
+  .dictionary-filters [aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+}

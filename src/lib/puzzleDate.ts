@@ -5,6 +5,27 @@ export const localDay = (date: Date) =>
     '0'
   )}-${String(date.getDate()).padStart(2, '0')}`
 
+// Some browsers lack Bosnian locale data and render month names as “M07”.
+export const months = [
+  'Januar',
+  'Februar',
+  'Mart',
+  'April',
+  'Maj',
+  'Juni',
+  'Juli',
+  'August',
+  'Septembar',
+  'Oktobar',
+  'Novembar',
+  'Decembar',
+]
+
+export const formatPuzzleDay = (day: string) => {
+  const [year, month, date] = day.split('-').map(Number)
+  return `${date}. ${months[month - 1].toLowerCase()} ${year}.`
+}
+
 // Each tab owns its puzzle date. A shared last-visit flag lets the first tab
 // to roll over hide the date change from every other tab.
 export const watchPuzzleDate = (day: string, reload: () => void) => {

@@ -1,11 +1,12 @@
 import {
+  BookOpenIcon,
   ChartBarIcon,
   CogIcon,
   InformationCircleIcon,
   PlusCircleIcon,
 } from '@heroicons/react/outline'
 import Plausible from 'plausible-tracker'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 import { Alert } from './components/alerts/Alert'
 import { TrophyToast } from './components/alerts/TrophyToast'
@@ -75,6 +76,7 @@ import {
 } from './lib/words'
 import { localDay, watchPuzzleDate } from './lib/puzzleDate'
 import { useAccessibility } from './lib/useAccessibility'
+import { useFavoriteWords } from './lib/useFavoriteWords'
 import { WORD_DEFINITIONS } from './constants/wordDefinitions'
 import { WordMeaning } from './components/WordMeaning'
 import { isWorldCupActive } from './lib/worldCup'
@@ -124,6 +126,16 @@ function App() {
     return () => clearTimeout(id)
   }, [warning])
   const [isStatsModalOpen, setIsStatsModalOpen] = useState(false)
+  const [dictionaryOpen, setDictionaryOpen] = useState(false)
+  const favorites = useFavoriteWords()
+  const statsTimeout = useRef<number>()
+  useEffect(() => () => window.clearTimeout(statsTimeout.current), [])
+  const openStats = useCallback((dictionary = false) => {
+    // Manual navigation takes priority over the delayed post-game dialog.
+    window.clearTimeout(statsTimeout.current)
+    setDictionaryOpen(dictionary)
+    setIsStatsModalOpen(true)
+  }, [])
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false)
   const [isSuggestWordModalOpen, setIsSuggestWordModalOpen] = useState(false)
   const [isGameLost, setIsGameLost] = useState(false)
@@ -388,7 +400,6 @@ function App() {
       return
     }
     if (isGameWon) {
-      gameEndAlertFiredRef.current = true
       if (celebrationActive) {
         setConfettiFire((c) => c + 1)
       }
@@ -411,15 +422,11 @@ function App() {
           .filter(Boolean)
           .join('\n')
       )
-      setTimeout(
-        () => setIsStatsModalOpen(true),
-        ALERT_TIME_MS + (todayMeaning ? 1500 : 0)
-      )
     }
-    if (isGameLost) {
+    if (isGameWon || isGameLost) {
       gameEndAlertFiredRef.current = true
-      setTimeout(
-        () => setIsStatsModalOpen(true),
+      statsTimeout.current = window.setTimeout(
+        () => openStats(),
         ALERT_TIME_MS + (todayMeaning ? 1500 : 0)
       )
     }
@@ -430,6 +437,7 @@ function App() {
     celebrationActive,
     community,
     winTrophies,
+    openStats,
   ])
 
   useEffect(() => {
@@ -595,7 +603,7 @@ function App() {
           {
             label: STATISTICS_TITLE,
             Icon: ChartBarIcon,
-            open: setIsStatsModalOpen,
+            open: () => openStats(),
           },
           {
             label: SETTINGS_TITLE,
@@ -627,7 +635,11 @@ function App() {
         <Grid guesses={guesses} currentGuess={currentGuess} />
         <div className="game-controls">
           {(isGameWon || isGameLost) && todayMeaning ? (
-            <WordMeaning word={solution} entry={todayMeaning} />
+            <WordMeaning
+              word={solution}
+              entry={todayMeaning}
+              favorites={favorites}
+            />
           ) : (
             <Keyboard
               onChar={onChar}
@@ -639,13 +651,26 @@ function App() {
               isDarkMode={isDarkMode}
             />
           )}
-          <button
-            type="button"
-            className="mx-auto mt-[4px] flex min-h-[40px] items-center px-4 rounded-lg text-sm font-medium text-indigo-800 bg-indigo-100 hover:bg-indigo-200 select-none"
-            onClick={() => setIsAboutModalOpen(true)}
-          >
-            {ABOUT_GAME_MESSAGE}
-          </button>
+          <div className="mt-[4px] flex justify-center gap-2">
+            {(isGameWon || isGameLost) && (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                className="flex min-h-[40px] items-center gap-1 px-3 rounded-lg text-sm font-medium text-blue-800 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900 dark:text-blue-100"
+                onClick={() => openStats(true)}
+              >
+                <BookOpenIcon aria-hidden="true" className="w-5 h-5" /> Moj
+                rječnik
+              </button>
+            )}
+            <button
+              type="button"
+              className="flex min-h-[40px] items-center px-4 rounded-lg text-sm font-medium text-indigo-800 bg-indigo-100 hover:bg-indigo-200 select-none"
+              onClick={() => setIsAboutModalOpen(true)}
+            >
+              {ABOUT_GAME_MESSAGE}
+            </button>
+          </div>
         </div>
       </div>
       <InfoModal
@@ -654,6 +679,9 @@ function App() {
       />
       <StatsModal
         isOpen={isStatsModalOpen}
+        dictionaryOpen={dictionaryOpen}
+        setDictionaryOpen={setDictionaryOpen}
+        favorites={favorites}
         handleClose={() => setIsStatsModalOpen(false)}
         guesses={guesses}
         gameStats={stats}
@@ -711,7 +739,7 @@ function App() {
       ) : (
         <Alert
           message={successAlert ?? ''}
-          isOpen={successAlert !== null}
+          isOpen={successAlert !== null && !anyModalOpen}
           variant="success"
         />
       )}

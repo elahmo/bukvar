@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import App from './App'
 import { puzzleDay, solution } from './lib/words'
 import { __resetForTests } from './lib/timer'
@@ -182,6 +182,46 @@ test('a win without new trophies keeps the normal win message', () => {
   submit(solution)
   expect(screen.queryByText(/Novi trofej/)).not.toBeInTheDocument()
   expect(screen.getByRole('status')).not.toBeEmptyDOMElement()
+})
+
+test('opening the dictionary mid-game neither leaks today nor captures search as guesses', () => {
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'Statistika' }))
+  fireEvent.click(screen.getByRole('button', { name: /Moj rječnik 0/ }))
+  expect(screen.getByText('Tvoj rječnik je još prazan')).toBeInTheDocument()
+  expect(screen.queryByText(solution.normalize('NFKC'))).toBeNull()
+  submit(solution)
+  expect(JSON.parse(localStorage.gameState).guesses).toEqual([])
+  expect(localStorage.getItem('gameTimer')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Zatvori' }))
+  advance(500)
+  submit(solution)
+  advance(5000)
+  expect(screen.getByRole('dialog', { name: 'Statistika' })).toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: /Moj rječnik 1/ })
+  ).toBeInTheDocument()
+})
+
+test('opening the post-game dictionary cancels automatic stats and shares favorites with the meaning card', () => {
+  render(<App />)
+  submit(solution)
+  const stats = localStorage.gameStats
+  fireEvent.click(screen.getByRole('button', { name: /Dodaj u omiljene:/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Moj rječnik' }))
+  advance(5000)
+  const dialog = within(screen.getByRole('dialog', { name: 'Moj rječnik' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Omiljene 1' }))
+  fireEvent.click(dialog.getByRole('button', { name: /Ukloni iz omiljenih:/ }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Nazad na statistiku' }))
+  expect(dialog.getByText('Otvori poklon')).toBeInTheDocument()
+  expect(localStorage.getItem('trophyShelf')).toBeNull()
+  fireEvent.click(dialog.getByRole('button', { name: 'Zatvori' }))
+  advance(500)
+  expect(
+    screen.getByRole('button', { name: /Dodaj u omiljene:/ })
+  ).toBeInTheDocument()
+  expect(localStorage.gameStats).toBe(stats)
 })
 
 test('snow stops when the game is hidden or covered', () => {
