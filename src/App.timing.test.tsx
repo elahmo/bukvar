@@ -1,0 +1,134 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import App from './App'
+import { puzzleDay, solution } from './lib/words'
+import { __resetForTests } from './lib/timer'
+import { getTrophies } from './lib/trophies'
+
+jest.mock('plausible-tracker', () => () => ({ trackEvent: jest.fn() }))
+jest.mock('./components/effects/SnowfallOverlay', () => ({
+  SnowfallOverlay: () => <div data-testid="snow" />,
+}))
+jest.mock('./lib/winter', () => ({
+  isWinterThemeActive: () => true,
+  isNewYear: () => false,
+}))
+
+const seed = (guesses: string[] = []) => {
+  localStorage.setItem('gameState', JSON.stringify({ solution, guesses }))
+  localStorage.setItem('timeTrackingPreference', '"on"')
+}
+const advance = (ms: number) =>
+  act(() => {
+    jest.advanceTimersByTime(ms)
+  })
+const key = (key: string) => fireEvent.keyDown(window, { key })
+const submit = (word: string) => {
+  for (const letter of word) key(letter)
+  key('Enter')
+}
+const settings = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Postavke' }))
+const toggle = () =>
+  fireEvent.click(screen.getByRole('switch', { name: 'Mjerenje vremena' }))
+const wrong = solution === 'AROMA' ? 'PILOT' : 'AROMA'
+
+beforeEach(() => {
+  jest.useFakeTimers()
+  window.matchMedia = jest.fn().mockReturnValue({
+    matches: false,
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
+  })
+  seed()
+})
+afterEach(() => {
+  __resetForTests()
+  localStorage.clear()
+  jest.useRealTimers()
+})
+
+test('interrupting timing cannot create a record or speed trophy after reloading', () => {
+  const game = render(<App />)
+  key('a')
+  advance(35000)
+  key('Backspace')
+  settings()
+  toggle()
+  toggle()
+  expect(screen.getByText(/od sljedeće igre/)).toBeInTheDocument()
+  game.unmount()
+  render(<App />)
+  submit(solution)
+  expect(localStorage.getItem('gameTimer')).toBeNull()
+  const stats = JSON.parse(localStorage.gameStats)
+  expect(stats).toMatchObject({ totalGames: 1, currentStreak: 1 })
+  expect(stats.bestTimeMs).toBeUndefined()
+  expect(getTrophies(stats).find((t) => t.id === 'quick')?.earned).toBe(false)
+})
+
+test('starting untimed and enabling after a letter waits until the next puzzle', () => {
+  localStorage.setItem('timeTrackingPreference', '"off"')
+  const game = render(<App />)
+  key('a')
+  settings()
+  toggle()
+  expect(localStorage.untimedPuzzleDay).toBe(puzzleDay)
+  game.unmount()
+  localStorage.setItem('untimedPuzzleDay', '2020-01-01')
+  render(<App />)
+  key('a')
+  expect(localStorage.getItem('gameTimer')).not.toBeNull()
+})
+
+test('a restored game with no timer never starts a partial time', () => {
+  seed([wrong])
+  render(<App />)
+  key('a')
+  expect(localStorage.getItem('gameTimer')).toBeNull()
+})
+
+test('a timed loss shows the same time before and after reload without affecting personal bests', () => {
+  seed(Array(5).fill(wrong))
+  localStorage.setItem(
+    'gameTimer',
+    JSON.stringify({ solution, accumulatedMs: 97000, finished: false })
+  )
+  const game = render(<App />)
+  submit(wrong)
+  advance(5000)
+  expect(screen.getByText('1:37')).toBeInTheDocument()
+  expect(JSON.parse(localStorage.gameStats).bestTimeMs).toBeUndefined()
+  game.unmount()
+  render(<App />)
+  advance(5000)
+  expect(screen.getByText('1:37')).toBeInTheDocument()
+  expect(JSON.parse(localStorage.gameStats).gamesFailed).toBe(1)
+})
+
+test('warning duration restarts on repeat and only one warning is visible', () => {
+  render(<App />)
+  key('Enter')
+  advance(2500)
+  key('Enter')
+  advance(800)
+  expect(screen.getByText('Nedovoljno slova')).toBeInTheDocument()
+  submit('XXXXX')
+  advance(500)
+  expect(screen.queryByText('Nedovoljno slova')).not.toBeInTheDocument()
+  expect(screen.getByText('Riječ nije pronađena')).toBeInTheDocument()
+  advance(3200)
+  expect(screen.queryByText('Riječ nije pronađena')).not.toBeInTheDocument()
+})
+
+test('snow stops when the game is hidden or covered', () => {
+  render(<App />)
+  expect(screen.getByTestId('snow')).toBeInTheDocument()
+  const hidden = jest.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  fireEvent(document, new Event('visibilitychange'))
+  expect(screen.queryByTestId('snow')).not.toBeInTheDocument()
+  hidden.mockRestore()
+  fireEvent(document, new Event('visibilitychange'))
+  expect(screen.getByTestId('snow')).toBeInTheDocument()
+  settings()
+  expect(screen.queryByTestId('snow')).not.toBeInTheDocument()
+})

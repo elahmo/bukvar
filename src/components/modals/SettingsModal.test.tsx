@@ -14,6 +14,7 @@ const renderModal = (overrides = {}) => {
     isDarkMode: false,
     handleDarkMode: jest.fn(),
     isTimeTrackingEnabled: false,
+    timingDeferred: false,
     handleTimeTracking: jest.fn(),
     handleRefresh: jest.fn(),
     accessibility: {

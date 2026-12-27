@@ -18,6 +18,7 @@ type Props = {
   isDarkMode: boolean
   handleDarkMode: (isDark: boolean) => void
   isTimeTrackingEnabled: boolean
+  timingDeferred: boolean
   handleTimeTracking: (enabled: boolean) => void
   handleRefresh: () => void
   accessibility: Accessibility
@@ -76,6 +77,7 @@ export const SettingsModal = ({
   isDarkMode,
   handleDarkMode,
   isTimeTrackingEnabled,
+  timingDeferred,
   handleTimeTracking,
   handleRefresh,
   accessibility,
@@ -91,7 +93,11 @@ export const SettingsModal = ({
         />
         <SettingToggle
           label={TIME_TRACKING_SETTING_TEXT}
-          description={TIME_TRACKING_SETTING_DESCRIPTION}
+          description={
+            isTimeTrackingEnabled && timingDeferred
+              ? 'Igra je već počela. Mjerenje vremena počinje od sljedeće igre.'
+              : TIME_TRACKING_SETTING_DESCRIPTION
+          }
           enabled={isTimeTrackingEnabled}
           onChange={handleTimeTracking}
         />

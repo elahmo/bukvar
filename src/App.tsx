@@ -115,11 +115,15 @@ function App() {
   // two stacked modals).
   const [announcementPending, setAnnouncementPending] = useState(false)
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false)
-  const [isNotEnoughLetters, setIsNotEnoughLetters] = useState(false)
+  const [warning, setWarning] = useState<{ message: string } | null>(null)
+  useEffect(() => {
+    if (!warning) return
+    const id = setTimeout(() => setWarning(null), ALERT_TIME_MS)
+    return () => clearTimeout(id)
+  }, [warning])
   const [isStatsModalOpen, setIsStatsModalOpen] = useState(false)
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false)
   const [isSuggestWordModalOpen, setIsSuggestWordModalOpen] = useState(false)
-  const [isWordNotFoundAlertOpen, setIsWordNotFoundAlertOpen] = useState(false)
   const [isGameLost, setIsGameLost] = useState(false)
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const saved = storage.getItem('theme')
@@ -161,13 +165,26 @@ function App() {
       loadTimeTrackingPreferenceFromLocalStorage()
     )
   const isTimeTrackingEnabled = timeTrackingPreference === 'on'
-  const [todaySolveTimeMs, setTodaySolveTimeMs] = useState<number | null>(
-    () => {
-      if (timeTrackingPreference !== 'on') return null
-      initTimer(solution)
-      return getFinalTime()
-    }
+  // Store only the day, never elapsed time, for games played without timing.
+  // Deleting a letter or reloading must not turn a partial time into a record.
+  const [timingDeferred, setTimingDeferred] = useState(() => {
+    if (storage.getItem('untimedPuzzleDay') === puzzleDay) return true
+    if (isTimeTrackingEnabled) initTimer(solution)
+    return (
+      guesses.length > 0 &&
+      timeTrackingPreference !== null &&
+      (!isTimeTrackingEnabled || !isTimerStarted())
+    )
+  })
+  const timingActive = isTimeTrackingEnabled && !timingDeferred
+  const [todaySolveTimeMs, setTodaySolveTimeMs] = useState<number | null>(() =>
+    timingActive ? getFinalTime() : null
   )
+
+  function deferTiming() {
+    storage.setItem('untimedPuzzleDay', puzzleDay)
+    setTimingDeferred(true)
+  }
   const isConsentPending = timeTrackingPreference === null
   // Stack with the InfoModal: the consent modal only becomes visible once the
   // intro popup is dismissed (or wasn't shown to begin with). Input is gated
@@ -274,16 +291,16 @@ function App() {
     isSuggestWordModalOpen ||
     isSettingsModalOpen ||
     isConsentModalVisible
-  const shouldPauseTimer = anyModalOpen || isTabHidden
+  const paused = anyModalOpen || isTabHidden
 
   useEffect(() => {
-    if (!isTimeTrackingEnabled) return
-    if (shouldPauseTimer) {
+    if (!timingActive) return
+    if (paused) {
       pauseTimer()
     } else {
       resumeTimer()
     }
-  }, [shouldPauseTimer, isTimeTrackingEnabled])
+  }, [paused, timingActive])
 
   const winterThemeActive = isWinterThemeActive(new Date())
   const worldCupActive = isWorldCupActive(new Date())
@@ -322,13 +339,16 @@ function App() {
   const handleEnableTimeTracking = () => {
     saveTimeTrackingPreferenceToLocalStorage('on')
     setTimeTrackingPreference('on')
+    if (timingDeferred) return
     initTimer(solution)
+    if (guesses.length && !isTimerStarted()) deferTiming()
     setTodaySolveTimeMs(getFinalTime())
   }
 
   const handleDisableTimeTracking = () => {
     saveTimeTrackingPreferenceToLocalStorage('off')
     setTimeTrackingPreference('off')
+    if (guesses.length || (timingActive && isTimerStarted())) deferTiming()
     clearTimer()
     setTodaySolveTimeMs(null)
   }
@@ -362,7 +382,7 @@ function App() {
       }
       const baseMsg =
         WIN_MESSAGES[Math.floor(Math.random() * WIN_MESSAGES.length)]
-      const finalMs = todaySolveTimeMs ?? getFinalTime()
+      const finalMs = todaySolveTimeMs
       let winMsg =
         finalMs !== null
           ? `${baseMsg} ${SOLVE_TIME_TEXT} ${formatTime(finalMs)}.`
@@ -396,9 +416,8 @@ function App() {
   const onChar = (value: string) => {
     if (isConsentPending) return
     if (currentGuess.length < 5 && guesses.length < 6 && !isGameWon) {
-      if (isTimeTrackingEnabled && !isTimerStarted()) {
-        startTimer(solution)
-      }
+      if (!isTimeTrackingEnabled && !timingDeferred) deferTiming()
+      if (timingActive && !isTimerStarted()) startTimer(solution)
       setCurrentGuess(`${currentGuess}${value}`)
       plausible.trackEvent('char', { props: { char: value } })
     }
@@ -415,20 +434,15 @@ function App() {
     if (isGameWon || isGameLost) {
       return
     }
-    if (!(currentGuess.length === 5)) {
-      setIsNotEnoughLetters(true)
-      return setTimeout(() => {
-        setIsNotEnoughLetters(false)
-      }, ALERT_TIME_MS)
+    if (currentGuess.length !== 5) {
+      return setWarning({ message: NOT_ENOUGH_LETTERS_MESSAGE })
     }
 
     if (!isWordInWordList(currentGuess)) {
-      setIsWordNotFoundAlertOpen(true)
       plausible.trackEvent('wordNotFound', { props: { word: currentGuess } })
-      return setTimeout(() => {
-        setIsWordNotFoundAlertOpen(false)
-      }, ALERT_TIME_MS)
+      return setWarning({ message: WORD_NOT_FOUND_MESSAGE })
     }
+    setWarning(null)
 
     const winningWord = isWinningWord(currentGuess)
 
@@ -437,9 +451,10 @@ function App() {
       plausible.trackEvent('guess', { props: { word: currentGuess } })
       setCurrentGuess('')
 
+      if (!winningWord && guesses.length < 5) return
+      const finalMs = timingActive ? finishTimer() : null
+      setTodaySolveTimeMs(finalMs)
       if (winningWord) {
-        const finalMs = isTimeTrackingEnabled ? finishTimer() : null
-        setTodaySolveTimeMs(finalMs)
         setStats(addStatsForCompletedGame(stats, guesses.length, finalMs))
         plausible.trackEvent('gameWon', {
           props: {
@@ -455,7 +470,6 @@ function App() {
       }
 
       if (guesses.length === 5) {
-        const finalMs = isTimeTrackingEnabled ? finishTimer() : null
         setStats(addStatsForCompletedGame(stats, guesses.length + 1))
         plausible.trackEvent('gameLost', {
           props: {
@@ -473,16 +487,14 @@ function App() {
 
   return (
     <main className="py-2 max-w-7xl mx-auto sm:px-6 lg:px-8">
-      {winterThemeActive && !settings.reduceMotion && (
+      {winterThemeActive && !settings.reduceMotion && !paused && (
         <SnowfallOverlay isDarkMode={isDarkMode} />
       )}
       {isNewYear(new Date()) && (
         <NewYearFireworks
           day={puzzleDay}
           won={isGameWon}
-          paused={
-            settings.reduceMotion || isTabHidden || anyModalOpen || isGameLost
-          }
+          paused={settings.reduceMotion || paused || isGameLost}
         />
       )}
       {worldCupActive && <FootballPitchBackground isDarkMode={isDarkMode} />}
@@ -640,6 +652,7 @@ function App() {
         isDarkMode={isDarkMode}
         handleDarkMode={handleDarkMode}
         isTimeTrackingEnabled={isTimeTrackingEnabled}
+        timingDeferred={timingDeferred}
         handleTimeTracking={handleTimeTracking}
         accessibility={settings}
         onAccessibilityChange={update}
@@ -653,11 +666,7 @@ function App() {
       >
         {ABOUT_GAME_MESSAGE}
       </button>
-      <Alert message={NOT_ENOUGH_LETTERS_MESSAGE} isOpen={isNotEnoughLetters} />
-      <Alert
-        message={WORD_NOT_FOUND_MESSAGE}
-        isOpen={isWordNotFoundAlertOpen}
-      />
+      <Alert message={warning?.message ?? ''} isOpen={warning !== null} />
       <Alert message={CORRECT_WORD_MESSAGE(solution)} isOpen={isGameLost} />
       <Alert
         message={successAlert}

@@ -40,9 +40,9 @@ export const SUCCESS_RATE_TEXT = 'Uspješnost'
 export const CURRENT_STREAK_TEXT = 'Trenutni niz'
 export const BEST_STREAK_TEXT = 'Najbolji niz'
 export const SOLVE_TIME_TEXT = 'Riješeno za'
-export const TODAY_TIME_TEXT = 'Današnje vrijeme'
-export const BEST_TIME_TEXT = 'Najbolje vrijeme'
-export const AVG_TIME_TEXT = 'Prosječno vrijeme'
+export const TODAY_TIME_TEXT = 'Danas'
+export const BEST_TIME_TEXT = 'Najbolje'
+export const AVG_TIME_TEXT = 'Prosjek'
 
 export const TIME_TRACKING_CONSENT_TITLE = 'Mjerenje vremena'
 export const TIME_TRACKING_CONSENT_BODY =

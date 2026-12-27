@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { ENTER_TEXT, DELETE_TEXT } from '../../constants/strings'
 import { KeyValue } from '../../lib/keyboard'
 import { getStatuses } from '../../lib/statuses'
@@ -29,7 +29,7 @@ export const Keyboard = ({
   showSnow = false,
   isDarkMode = false,
 }: Props) => {
-  const charStatuses = getStatuses(guesses)
+  const charStatuses = useMemo(() => getStatuses(guesses), [guesses])
   const keyboard = useRef<HTMLDivElement>(null)
 
   const onClick = (value: KeyValue) => {

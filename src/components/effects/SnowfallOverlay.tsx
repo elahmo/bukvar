@@ -1,12 +1,14 @@
 import Snowfall from 'react-snowfall'
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import { usePrefersReducedMotion } from '../../lib/usePrefersReducedMotion'
 
 type Props = {
   isDarkMode: boolean
 }
 
-export const SnowfallOverlay = ({ isDarkMode }: Props) => {
+export const SnowfallOverlay = memo(function SnowfallOverlay({
+  isDarkMode,
+}: Props) {
   const prefersReducedMotion = usePrefersReducedMotion()
 
   const color = isDarkMode ? 'rgba(255,255,255,0.9)' : 'rgba(140,170,200,0.7)' // bluish-gray for visibility on light backgrounds
@@ -34,4 +36,4 @@ export const SnowfallOverlay = ({ isDarkMode }: Props) => {
       style={style}
     />
   )
-}
+})

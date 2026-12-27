@@ -69,7 +69,11 @@ export const StatBar = ({
         <StatItem label={BEST_STREAK_TEXT} value={gameStats.bestStreak} />
       </div>
       {showTimeRow && (
-        <div className="flex justify-center items-center my-1 divide-x divide-gray-300 dark:divide-gray-600">
+        <div
+          role="group"
+          aria-label="Vrijeme rješavanja"
+          className="flex justify-center items-center my-1 divide-x divide-gray-300 dark:divide-gray-600"
+        >
           {todaySolveTimeMs !== null && (
             <TimeStat
               label={TODAY_TIME_TEXT}
