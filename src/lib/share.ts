@@ -16,19 +16,14 @@ export const buildShareText = (
   return `${header}\n\n${grid}${footer}`
 }
 
-export const shareStatus = (
-  guesses: string[],
-  lost: boolean,
-  solveTimeMs: number | null = null
-) => {
-  const shareText = buildShareText(guesses, lost, solveTimeMs)
-  navigator.clipboard.writeText(shareText)
-
-  // Web Share API is missing on desktop Firefox and older browsers — calling
-  // it unguarded throws and prevents the "copied" toast from showing. The
-  // rejection on user-cancel is expected; clipboard copy already succeeded.
-  if (typeof navigator.share === 'function') {
-    navigator.share({ text: shareText }).catch(() => {})
+export function canShareResult(text: string) {
+  try {
+    return (
+      typeof navigator.share === 'function' &&
+      (typeof navigator.canShare !== 'function' || navigator.canShare({ text }))
+    )
+  } catch {
+    return false
   }
 }
 

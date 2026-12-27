@@ -1,0 +1,142 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  CheckIcon,
+  ClockIcon,
+  DuplicateIcon,
+  ShareIcon,
+} from '@heroicons/react/outline'
+import Countdown from 'react-countdown'
+import {
+  GAME_COPIED_MESSAGE,
+  NEW_WORD_TEXT,
+  SHARE_TEXT,
+} from '../../constants/strings'
+import { canShareResult } from '../../lib/share'
+import { tomorrow } from '../../lib/words'
+
+type Feedback = 'idle' | 'pending' | 'copied' | 'manual' | 'shareFailed'
+const button =
+  'flex flex-1 items-center justify-center gap-2 min-h-[44px] rounded-lg font-semibold disabled:opacity-70'
+const primary = 'bg-indigo-600 text-white hover:bg-indigo-700'
+
+export const ResultActions = ({ text }: { text: string }) => {
+  const [feedback, setFeedback] = useState<Feedback>('idle')
+  const field = useRef<HTMLTextAreaElement>(null)
+  const mounted = useRef(true)
+  const shareable = canShareResult(text)
+  const copied = feedback === 'copied'
+  const CopyIcon = copied ? CheckIcon : DuplicateIcon
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  useEffect(() => {
+    if (!copied) return
+    const id = setTimeout(() => setFeedback('idle'), 2500)
+    return () => clearTimeout(id)
+  }, [copied])
+
+  async function send(action: 'copy' | 'share') {
+    setFeedback('pending')
+    // Both APIs may require a direct tap. Never copy as a side effect of sharing.
+    try {
+      if (action === 'share') {
+        await navigator.share({ text })
+        if (mounted.current) setFeedback('idle')
+      } else {
+        if (typeof navigator.clipboard?.writeText !== 'function') {
+          setFeedback('manual')
+          return
+        }
+        await navigator.clipboard.writeText(text)
+        if (mounted.current) setFeedback('copied')
+      }
+    } catch (error) {
+      if (!mounted.current) return
+      if (action === 'copy') setFeedback('manual')
+      else
+        setFeedback(
+          (error as Error)?.name === 'AbortError' ? 'idle' : 'shareFailed'
+        )
+    }
+  }
+
+  const copyStyle = copied
+    ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+    : shareable
+    ? 'border border-slate-300 text-slate-900 bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-white'
+    : primary
+  return (
+    <div className="mt-3 text-slate-700 dark:text-slate-300">
+      <div className="flex justify-center items-center gap-2 text-sm mb-2">
+        <ClockIcon aria-hidden="true" className="w-5 h-5" />
+        {NEW_WORD_TEXT}
+        <Countdown
+          className="text-base font-bold tabular-nums text-gray-900 dark:text-gray-100"
+          date={tomorrow}
+          daysInHours
+        />
+      </div>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className={`${button} ${copyStyle}`}
+          disabled={feedback === 'pending'}
+          onClick={() => send('copy')}
+        >
+          <CopyIcon aria-hidden="true" className="w-5 h-5" />
+          {copied ? GAME_COPIED_MESSAGE : 'Kopiraj'}
+        </button>
+        {shareable && (
+          <button
+            type="button"
+            className={`${button} ${primary}`}
+            disabled={feedback === 'pending'}
+            onClick={() => send('share')}
+          >
+            <ShareIcon aria-hidden="true" className="w-5 h-5" />
+            {SHARE_TEXT}
+          </button>
+        )}
+      </div>
+      <div role="status" className="text-sm text-left">
+        {copied && <span className="sr-only">Rezultat je kopiran.</span>}
+        {feedback === 'shareFailed' && (
+          <p className="mt-2">
+            Dijeljenje nije uspjelo. Pokušaj kopirati rezultat.
+          </p>
+        )}
+        {feedback === 'manual' && (
+          <p className="mt-2">
+            Kopiranje nije uspjelo. Označi tekst i kopiraj ga ručno.
+          </p>
+        )}
+      </div>
+      {feedback === 'manual' && (
+        <div className="text-left">
+          <textarea
+            readOnly
+            ref={field}
+            aria-label="Rezultat za kopiranje"
+            dir="ltr"
+            value={text}
+            rows={text.split('\n').length}
+            className="block w-full mt-2 rounded-lg border border-slate-400 p-2 text-base text-slate-900 bg-slate-100 dark:bg-slate-900 dark:text-white select-text"
+          />
+          <button
+            type="button"
+            className="min-h-[44px] text-sm font-semibold text-indigo-700 dark:text-indigo-200"
+            onClick={() => {
+              field.current?.focus()
+              field.current?.select()
+            }}
+          >
+            Označi tekst
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

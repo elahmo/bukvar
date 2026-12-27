@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from '../../lib/usePrefersReducedMotion'
+import { storage } from '../../lib/storage'
 import './NewYearFireworks.css'
 
 // Keep the centre of the board clear during play. Only the finale uses the sky
@@ -44,8 +45,8 @@ export const NewYearFireworks = memo(function NewYearFireworks({
     }
 
     const welcome = window.setTimeout(() => {
-      if (localStorage.getItem(key)) return
-      localStorage.setItem(key, '1')
+      if (storage.getItem(key)) return
+      storage.setItem(key, '1')
       launch('welcome')
     }, 700)
     const occasional = window.setInterval(() => {

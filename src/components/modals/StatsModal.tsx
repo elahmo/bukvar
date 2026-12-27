@@ -1,4 +1,4 @@
-import Countdown from 'react-countdown'
+import { ResultActions } from '../stats/ResultActions'
 import { StatBar } from '../stats/StatBar'
 import { TrophyShelf } from '../stats/TrophyShelf'
 import { Histogram } from '../stats/Histogram'
@@ -6,14 +6,11 @@ import { ActivityCalendar } from '../stats/ActivityCalendar'
 import { CommunitySection } from '../stats/CommunitySection'
 import { GameStats } from '../../lib/localStorage'
 import { CommunityStats } from '../../lib/community'
-import { shareStatus } from '../../lib/share'
-import { tomorrow } from '../../lib/words'
+import { buildShareText } from '../../lib/share'
 import { BaseModal } from './BaseModal'
 import {
   STATISTICS_TITLE,
   GUESS_DISTRIBUTION_TEXT,
-  NEW_WORD_TEXT,
-  SHARE_TEXT,
   COMMUNITY_LEGEND_YOU,
   COMMUNITY_LEGEND_TODAY,
   COMMUNITY_LEGEND_ALL,
@@ -29,7 +26,6 @@ type Props = {
   todaySolveTimeMs: number | null
   isTimeTrackingEnabled: boolean
   community: CommunityStats | null
-  handleShare: () => void
 }
 
 const Legend = () => (
@@ -59,7 +55,6 @@ export const StatsModal = ({
   todaySolveTimeMs,
   isTimeTrackingEnabled,
   community,
-  handleShare,
 }: Props) => {
   const justFinished = isGameWon || isGameLost
   // guesses includes the winning word, so its length is the guess count (1..6);
@@ -92,26 +87,9 @@ export const StatsModal = ({
           </>
         )}
         {justFinished && (
-          <div className="mt-2 columns-2 dark:text-white">
-            <div>
-              <h5>{NEW_WORD_TEXT}</h5>
-              <Countdown
-                className="text-lg font-medium text-gray-900 dark:text-gray-100"
-                date={tomorrow}
-                daysInHours={true}
-              />
-            </div>
-            <button
-              type="button"
-              className="mt-2 w-full rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:text-sm"
-              onClick={() => {
-                shareStatus(guesses, isGameLost, todaySolveTimeMs)
-                handleShare()
-              }}
-            >
-              {SHARE_TEXT}
-            </button>
-          </div>
+          <ResultActions
+            text={buildShareText(guesses, isGameLost, todaySolveTimeMs)}
+          />
         )}
         <ActivityCalendar activity={gameStats.activity} />
         {community && (

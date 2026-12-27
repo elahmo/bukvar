@@ -23,7 +23,7 @@ export const WIN_MESSAGES = [
   'Bolje igraš od svih kolega, a bogme i kolegica!',
   'Ko je nama rječit??!?',
 ]
-export const GAME_COPIED_MESSAGE = 'Rezultat kopiran, podijeli sa prijateljima'
+export const GAME_COPIED_MESSAGE = 'Kopirano'
 export const ABOUT_GAME_MESSAGE = 'O igri'
 export const NOT_ENOUGH_LETTERS_MESSAGE = 'Nedovoljno slova'
 export const WORD_NOT_FOUND_MESSAGE = 'Riječ nije pronađena'
@@ -33,7 +33,7 @@ export const ENTER_TEXT = 'Pošalji'
 export const DELETE_TEXT = '←'
 export const STATISTICS_TITLE = 'Statistika'
 export const GUESS_DISTRIBUTION_TEXT = 'Distribucija pokušaja'
-export const NEW_WORD_TEXT = 'Nova riječ stiže za'
+export const NEW_WORD_TEXT = 'Nova riječ za'
 export const SHARE_TEXT = 'Podijeli'
 export const TOTAL_TRIES_TEXT = 'Ukupno pokušaja'
 export const SUCCESS_RATE_TEXT = 'Procenat uspješnosti'
@@ -61,7 +61,8 @@ export const COMMUNITY_SOLVE_TIME_TEXT = 'Vrijeme rješavanja'
 export const COMMUNITY_AVG_TEXT = 'prosjek danas'
 export const COMMUNITY_FASTER_TEXT = (pct: number) =>
   `brži/a si od ${pct}% igrača danas`
-export const COMMUNITY_FASTER_SHORT = (pct: number) => `⚡ Brži/a od ${pct}% danas!`
+export const COMMUNITY_FASTER_SHORT = (pct: number) =>
+  `⚡ Brži/a od ${pct}% danas!`
 export const COMMUNITY_TIME_OFF_TEXT =
   'Uključi mjerenje vremena da vidiš svoj rang.'
 export const COMMUNITY_TRIES_TEXT = 'Šta su drugi probali danas'

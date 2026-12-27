@@ -1,3 +1,5 @@
+import { storage } from './storage'
+
 const STORAGE_KEY = 'gameTimer'
 const TICK_INTERVAL_MS = 1000
 
@@ -22,14 +24,14 @@ const computeElapsed = (s: ActiveTimer): number => {
 
 const persist = () => {
   if (!state) {
-    localStorage.removeItem(STORAGE_KEY)
+    storage.removeItem(STORAGE_KEY)
     return
   }
   const toSave: StoredTimer = {
     ...state.stored,
     accumulatedMs: computeElapsed(state),
   }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave))
+  storage.setItem(STORAGE_KEY, JSON.stringify(toSave))
 }
 
 const startTicking = () => {
@@ -45,11 +47,16 @@ const stopTicking = () => {
 
 export const initTimer = (solution: string): void => {
   stopTicking()
-  const raw = localStorage.getItem(STORAGE_KEY)
+  const raw = storage.getItem(STORAGE_KEY)
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as StoredTimer
-      if (parsed.solution === solution) {
+      if (
+        parsed.solution === solution &&
+        Number.isFinite(parsed.accumulatedMs) &&
+        parsed.accumulatedMs >= 0 &&
+        typeof parsed.finished === 'boolean'
+      ) {
         state = { stored: parsed, resumedAt: null }
         return
       }
@@ -58,7 +65,7 @@ export const initTimer = (solution: string): void => {
     }
   }
   state = null
-  localStorage.removeItem(STORAGE_KEY)
+  storage.removeItem(STORAGE_KEY)
 }
 
 export const startTimer = (solution: string): void => {
@@ -140,7 +147,7 @@ export const bucketSolveTime = (ms: number): string => {
 export const clearTimer = (): void => {
   stopTicking()
   state = null
-  localStorage.removeItem(STORAGE_KEY)
+  storage.removeItem(STORAGE_KEY)
 }
 
 export const __resetForTests = (): void => {

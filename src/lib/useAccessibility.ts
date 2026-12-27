@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
+import { storage } from './storage'
 
 const defaults = { highContrast: false, largeKeys: false, reduceMotion: false }
 export type Accessibility = typeof defaults
 
 function load(): Accessibility {
   try {
-    const saved = JSON.parse(localStorage.getItem('accessibility') || '{}')
+    const saved = JSON.parse(storage.getItem('accessibility') || '{}')
     return {
       highContrast: saved.highContrast === true,
       largeKeys: saved.largeKeys === true,
@@ -30,7 +31,7 @@ export function useAccessibility() {
   function update(key: keyof Accessibility, enabled: boolean) {
     const next = { ...settings, [key]: enabled }
     setSettings(next)
-    localStorage.setItem('accessibility', JSON.stringify(next))
+    storage.setItem('accessibility', JSON.stringify(next))
   }
   return { settings, update }
 }

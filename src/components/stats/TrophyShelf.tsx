@@ -3,6 +3,7 @@ import { ChevronRightIcon, LockClosedIcon } from '@heroicons/react/outline'
 import { StarIcon } from '@heroicons/react/solid'
 import type { GameStats } from '../../lib/localStorage'
 import { getTrophies, groups, Trophy, TrophyGroup } from '../../lib/trophies'
+import { storage } from '../../lib/storage'
 import './TrophyShelf.css'
 
 // The saved game stats are the source of truth for unlocks. Keep only the
@@ -11,7 +12,7 @@ const storageKey = 'trophyShelf'
 type Shelf = { opened: string[]; favorite?: string }
 function loadShelf(): Shelf {
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || 'null')
+    const saved = JSON.parse(storage.getItem(storageKey) || 'null')
     if (Array.isArray(saved?.opened)) return saved
   } catch {
     // A damaged shelf must not hide statistics or prevent earning prizes.
@@ -102,7 +103,7 @@ export const TrophyShelf = ({
   const visible = [...cards.filter(isNew), ...cards.filter((t) => !isNew(t))]
 
   function save(next: Shelf) {
-    localStorage.setItem(storageKey, JSON.stringify(next))
+    storage.setItem(storageKey, JSON.stringify(next))
     setShelf(next)
   }
 

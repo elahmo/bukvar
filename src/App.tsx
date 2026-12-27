@@ -30,7 +30,6 @@ import { WordlistUpdateModal } from './components/modals/WordlistUpdateModal'
 import {
   ABOUT_GAME_MESSAGE,
   CORRECT_WORD_MESSAGE,
-  GAME_COPIED_MESSAGE,
   GAME_TITLE,
   NOT_ENOUGH_LETTERS_MESSAGE,
   SETTINGS_TITLE,
@@ -48,6 +47,7 @@ import {
   TimeTrackingPreference,
 } from './lib/localStorage'
 import { addStatsForCompletedGame, loadStats } from './lib/stats'
+import { storage } from './lib/storage'
 import {
   CommunityStats,
   fetchCommunityStats,
@@ -121,13 +121,10 @@ function App() {
   const [isSuggestWordModalOpen, setIsSuggestWordModalOpen] = useState(false)
   const [isWordNotFoundAlertOpen, setIsWordNotFoundAlertOpen] = useState(false)
   const [isGameLost, setIsGameLost] = useState(false)
-  const [isDarkMode, setIsDarkMode] = useState(
-    localStorage.getItem('theme')
-      ? localStorage.getItem('theme') === 'dark'
-      : prefersDarkMode
-      ? true
-      : false
-  )
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    const saved = storage.getItem('theme')
+    return saved ? saved === 'dark' : prefersDarkMode
+  })
   const [successAlert, setSuccessAlert] = useState('')
   // Incrementing this fires a volley from <ConfettiCannons> (Bosna victory day).
   const [confettiFire, setConfettiFire] = useState(0)
@@ -150,6 +147,11 @@ function App() {
   })
 
   const [stats, setStats] = useState(() => loadStats())
+  const [temporary, setTemporary] = useState(storage.isTemporary)
+  useEffect(() => {
+    setTemporary(storage.isTemporary())
+    return storage.onFailure(() => setTemporary(true))
+  }, [])
   // Community ("Današnji igrači bukvara") stats from the forms backend. Null
   // until loaded, and stays null if the backend is unreachable — every consumer
   // guards on it, so the game works fully without it.
@@ -182,7 +184,7 @@ function App() {
 
     // Original implementation
     /*
-    const lastShown = localStorage.getItem('pravopisLinkLastShown')
+    const lastShown = storage.getItem('pravopisLinkLastShown')
     if (!lastShown) return true
     const oneWeekAgo = new Date()
     oneWeekAgo.setDate(oneWeekAgo.getDate() - 7)
@@ -199,7 +201,7 @@ function App() {
   // 2026-06-29). Shown once per user, and only during a ~2-week window so that
   // players who join long after the change don't get a stale "updated" popup.
   const shouldShowWordlistUpdate = () => {
-    if (localStorage.getItem('wordlistUpdateSeen')) return false
+    if (storage.getItem('wordlistUpdateSeen')) return false
     const now = new Date()
     const start = new Date(2026, 5, 29) // 2026-06-29 (month is 0-indexed)
     const end = new Date(2026, 6, 13, 23, 59, 59) // through 2026-07-13
@@ -209,7 +211,7 @@ function App() {
   useEffect(() => {
     if (shouldShowPravopisLink()) {
       setIsPravopisLinkModalOpen(true)
-      localStorage.setItem('pravopisLinkLastShown', new Date().toISOString())
+      storage.setItem('pravopisLinkLastShown', new Date().toISOString())
     }
 
     // Check if it's International Women's Day
@@ -233,7 +235,7 @@ function App() {
     if (announcementPending && !isInfoModalOpen) {
       setIsWordlistUpdateModalOpen(true)
       setAnnouncementPending(false)
-      localStorage.setItem('wordlistUpdateSeen', '1')
+      storage.setItem('wordlistUpdateSeen', '1')
     }
   }, [announcementPending, isInfoModalOpen])
 
@@ -298,8 +300,8 @@ function App() {
   useEffect(() => {
     if (!celebrationActive) return
     const key = `celebrationShown:${new Date().toDateString()}`
-    if (localStorage.getItem(key)) return
-    localStorage.setItem(key, '1')
+    if (storage.getItem(key)) return
+    storage.setItem(key, '1')
     const t = setTimeout(() => setConfettiFire((c) => c + 1), 700)
     return () => clearTimeout(t)
   }, [celebrationActive])
@@ -314,7 +316,7 @@ function App() {
 
   const handleDarkMode = (isDark: boolean) => {
     setIsDarkMode(isDark)
-    localStorage.setItem('theme', isDark ? 'dark' : 'light')
+    storage.setItem('theme', isDark ? 'dark' : 'light')
   }
 
   const handleEnableTimeTracking = () => {
@@ -570,6 +572,14 @@ function App() {
           </button>
         ))}
       </header>
+      {temporary && (
+        <p
+          role="status"
+          className="mx-auto max-w-sm rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-center text-sm text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+        >
+          Možeš igrati, ali se dio podataka možda neće sačuvati na ovom uređaju.
+        </p>
+      )}
       <Grid guesses={guesses} currentGuess={currentGuess} />
       {(isGameWon || isGameLost) && todayMeaning ? (
         <WordMeaning word={solution} entry={todayMeaning} />
@@ -598,10 +608,6 @@ function App() {
         todaySolveTimeMs={todaySolveTimeMs}
         isTimeTrackingEnabled={isTimeTrackingEnabled}
         community={community}
-        handleShare={() => {
-          setSuccessAlert(GAME_COPIED_MESSAGE)
-          return setTimeout(() => setSuccessAlert(''), ALERT_TIME_MS)
-        }}
       />
       <SuggestWordModal
         isOpen={isSuggestWordModalOpen}
