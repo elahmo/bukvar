@@ -48,10 +48,11 @@ afterEach(() => {
   localStorage.clear()
 })
 
-test('renders App component', () => {
+test('the game heading is just Bukvar, without decorative symbols', () => {
+  localStorage.timeTrackingPreference = '"off"'
   render(<App />)
-  const linkElement = screen.getByText(GAME_TITLE)
-  expect(linkElement).toBeInTheDocument()
+  const heading = screen.getByRole('heading', { level: 1, name: 'Bukvar' })
+  expect(heading.textContent).toBe(GAME_TITLE)
 })
 
 // Legacy players without a preference still get the standalone consent choice.

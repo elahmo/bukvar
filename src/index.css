@@ -76,6 +76,21 @@
   touch-action: manipulation;
 }
 
+/* Avoid pull-to-refreshing an unfinished guess on the home screen.
+   Keep scrolling, text selection in dialogs and pinch zoom available. */
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: contain;
+  }
+  .game-shell header,
+  .game-board,
+  .game-keyboard {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
 .game-alert {
   top: max(1.25rem, env(safe-area-inset-top));
 }
@@ -189,6 +204,7 @@
 }
 
 button:focus-visible,
+summary:focus-visible,
 a:focus-visible,
 input:focus-visible {
   outline: 3px solid #172554;
@@ -198,6 +214,7 @@ input:focus-visible {
 }
 
 .dark button:focus-visible,
+.dark summary:focus-visible,
 .dark a:focus-visible,
 .dark input:focus-visible {
   outline-color: #fde047;

@@ -31,8 +31,8 @@ const submit = (word: string) => {
 }
 const settings = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Postavke' }))
-const toggle = () =>
-  fireEvent.click(screen.getByRole('switch', { name: 'Mjerenje vremena' }))
+const toggle = (name = 'Mjerenje vremena') =>
+  fireEvent.click(screen.getByRole('switch', { name }))
 const wrong = solution === 'AROMA' ? 'PILOT' : 'AROMA'
 
 beforeEach(() => {
@@ -225,6 +225,36 @@ test('opening the post-game dictionary cancels automatic stats and shares favori
     screen.getByRole('button', { name: /Dodaj u omiljene:/ })
   ).toBeInTheDocument()
   expect(localStorage.gameStats).toBe(stats)
+})
+
+test('suspending the installed page pauses time until it is visible again', () => {
+  render(<App />)
+  key(solution[0])
+  advance(3000)
+  fireEvent(window, new Event('pagehide'))
+  expect(screen.queryByTestId('snow')).not.toBeInTheDocument()
+  advance(60000)
+  fireEvent(window, new Event('pageshow'))
+  advance(2000)
+  submit(solution.slice(1))
+  expect(JSON.parse(localStorage.gameTimer).accumulatedMs).toBe(5000)
+})
+
+test('theme color follows the saved theme and setting changes', () => {
+  const theme = document.createElement('meta')
+  theme.name = 'theme-color'
+  document.head.appendChild(theme)
+  try {
+    localStorage.theme = 'dark'
+    render(<App />)
+    expect(theme.content).toBe('#0f172a')
+    settings()
+    toggle('Tamni način')
+    expect(theme.content).toBe('#ffffff')
+  } finally {
+    theme.remove()
+    document.documentElement.classList.remove('dark')
+  }
 })
 
 test('snow stops when the game is hidden or covered', () => {

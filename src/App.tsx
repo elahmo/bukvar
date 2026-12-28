@@ -8,6 +8,7 @@ import {
 import { FeatureSource, plausible, track } from './lib/analytics'
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import { BukvarLogo } from './components/BukvarLogo'
 import { Alert } from './components/alerts/Alert'
 import { TrophyToast } from './components/alerts/TrophyToast'
 import { SnowfallOverlay } from './components/effects/SnowfallOverlay'
@@ -31,7 +32,6 @@ import { useNews } from './lib/news'
 import {
   ABOUT_GAME_MESSAGE,
   CORRECT_WORD_MESSAGE,
-  GAME_TITLE,
   NOT_ENOUGH_LETTERS_MESSAGE,
   SETTINGS_TITLE,
   STATISTICS_TITLE,
@@ -233,17 +233,24 @@ function App() {
   )
 
   useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
+    document.documentElement.classList.toggle('dark', isDarkMode)
+    const theme = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]'
+    )
+    if (theme) theme.content = isDarkMode ? '#0f172a' : '#ffffff'
   }, [isDarkMode])
 
   useEffect(() => {
     const handler = () => setIsTabHidden(document.hidden)
+    const suspend = () => setIsTabHidden(true)
     document.addEventListener('visibilitychange', handler)
-    return () => document.removeEventListener('visibilitychange', handler)
+    window.addEventListener('pagehide', suspend)
+    window.addEventListener('pageshow', handler)
+    return () => {
+      document.removeEventListener('visibilitychange', handler)
+      window.removeEventListener('pagehide', suspend)
+      window.removeEventListener('pageshow', handler)
+    }
   }, [])
 
   // Load community stats once on mount (best-effort; stays null on failure).
@@ -503,37 +510,7 @@ function App() {
         />
       )}
       <header className="flex w-full max-w-sm mx-auto items-center">
-        <h1 className="text-xl ml-2.5 grow font-bold dark:text-white relative">
-          {winterThemeActive && (
-            <svg
-              aria-hidden="true"
-              className="absolute pointer-events-none"
-              style={{
-                top: '-8px',
-                left: '-3px',
-                width: '21px',
-                height: '21px',
-              }}
-              viewBox="0 0 24 24"
-              fill="none"
-            >
-              {/* Santa hat */}
-              <path
-                d="M4,18 Q2,18 2,16 L6,8 Q12,4 18,10 L16,16 Q16,18 14,18 Z"
-                fill="#e53935"
-              />
-              <ellipse cx="18" cy="8" rx="3" ry="3" fill="white" />
-              <path
-                d="M2,16 Q2,19 5,19 L13,19 Q16,19 16,16"
-                stroke="white"
-                strokeWidth="3"
-                fill="none"
-                strokeLinecap="round"
-              />
-            </svg>
-          )}
-          {GAME_TITLE}
-        </h1>
+        <BukvarLogo winter={winterThemeActive} />
         {[
           {
             label: 'Predloži novu riječ',

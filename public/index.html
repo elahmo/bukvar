@@ -3,42 +3,34 @@
   <head>
     <meta charset="utf-8" />
     <meta name="google" content="notranslate" />
-    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#000000" />
-    <meta
-      name="description"
-      content="Bukvar - igra gdje se pogađa riječ svaki dan. Bosanski jezik. Bos."
-    />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
-    <!--
-      manifest.json provides metadata used when your web app is installed on a
-      user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
-    -->
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="application-name" content="Bukvar" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Bukvar" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="description" content="Pogodi riječ od pet slova u šest pokušaja. Svaki dan nova riječ na bosanskom jeziku." />
+    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="%PUBLIC_URL%/bukvar.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="%PUBLIC_URL%/bukvar-180.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-    <!--
-      Notice the use of %PUBLIC_URL% in the tags above.
-      It will be replaced with the URL of the `public` folder during the build.
-      Only files inside the `public` folder can be referenced from the HTML.
-
-      Unlike "/favicon.ico" or "favicon.ico", "%PUBLIC_URL%/favicon.ico" will
-      work correctly both with client-side routing and a non-root public URL.
-      Learn how to configure a non-root public URL by running `npm run build`.
-    -->
-    <title>Bukvar 🇧🇦</title>
+    <title>Bukvar</title>
+    <style>html.dark { color-scheme: dark; background: #0f172a; color: white; }</style>
+    <script>
+      // Match the saved game theme before the first paint, even on a cold launch.
+      (function () {
+        var theme
+        try { theme = localStorage.getItem('theme') } catch (_) {}
+        if (theme ? theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.classList.add('dark')
+          document.querySelector('meta[name="theme-color"]').content = '#0f172a'
+        }
+      })()
+    </script>
   </head>
   <body>
     <noscript>Za igru je potrebno uključiti JavaScript.</noscript>
     <div id="root"></div>
-    <!--
-      This HTML file is a template.
-      If you open it directly in the browser, you will see an empty page.
-
-      You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body> tag.
-
-      To begin the development, run `npm start` or `yarn start`.
-      To create a production bundle, use `npm run build` or `yarn build`.
-    -->
   </body>
 </html>

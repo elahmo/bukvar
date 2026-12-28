@@ -27,4 +27,23 @@ if (
     root
   )
   reportWebVitals()
+
+  // Use only the production worker, scoped to this GitHub Pages project.
+  // Installation is optional and never reloads a puzzle in progress.
+  if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+    window.addEventListener(
+      'load',
+      async () => {
+        try {
+          await navigator.serviceWorker.register(
+            `${process.env.PUBLIC_URL}/service-worker.js`,
+            { updateViaCache: 'none' }
+          )
+        } catch {
+          // Private browsing or a failed download: keep playing online.
+        }
+      },
+      { once: true }
+    )
+  }
 }

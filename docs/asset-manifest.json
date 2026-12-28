@@ -1,19 +1,20 @@
 {
   "files": {
-    "main.css": "/bukvar/static/css/main.1af37b58.css",
-    "main.js": "/bukvar/static/js/main.6831dc32.js",
+    "main.css": "/bukvar/static/css/main.742a4d7f.css",
+    "main.js": "/bukvar/static/js/main.2794df67.js",
     "static/js/787.bd92c815.chunk.js": "/bukvar/static/js/787.bd92c815.chunk.js",
     "static/media/newYear.svg": "/bukvar/static/media/newYear.d4aaa61597b70544e7403257bd2b3a1d.svg",
     "static/media/book.svg": "/bukvar/static/media/book.a32c7c6b748de27489c2a78389f0e0d4.svg",
+    "service-worker.js": "/bukvar/service-worker.js",
     "static/media/trophy.svg": "/bukvar/static/media/trophy.d90d12d8a95df4d1ddf9cbe62161fc36.svg",
-    "static/media/letter.svg": "/bukvar/static/media/letter.77dfe7acb969378e372ffd8dc59ae2a0.svg",
     "index.html": "/bukvar/index.html",
-    "main.1af37b58.css.map": "/bukvar/static/css/main.1af37b58.css.map",
-    "main.6831dc32.js.map": "/bukvar/static/js/main.6831dc32.js.map",
+    "static/media/letter.svg": "/bukvar/static/media/letter.77dfe7acb969378e372ffd8dc59ae2a0.svg",
+    "main.742a4d7f.css.map": "/bukvar/static/css/main.742a4d7f.css.map",
+    "main.2794df67.js.map": "/bukvar/static/js/main.2794df67.js.map",
     "787.bd92c815.chunk.js.map": "/bukvar/static/js/787.bd92c815.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.1af37b58.css",
-    "static/js/main.6831dc32.js"
+    "static/css/main.742a4d7f.css",
+    "static/js/main.2794df67.js"
   ]
 }
