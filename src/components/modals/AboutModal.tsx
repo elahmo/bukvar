@@ -48,8 +48,9 @@ export const AboutModal = ({ isOpen, handleClose }: Props) => {
           </p>
           <p>
             Na nekim uređajima aplikacija i preglednik čuvaju statistiku
-            odvojeno. Ako ne vidiš svoje rezultate, otvori Bukvar u pregledniku
-            koji inače koristiš.
+            odvojeno. Za prijenos rezultata u pregledniku otvori „Postavke“ →
+            „Moji podaci“ → „Sačuvaj podatke“. U aplikaciji na istom mjestu
+            odaberi „Vrati podatke“ i otvori sačuvanu datoteku.
           </p>
         </div>
       </details>

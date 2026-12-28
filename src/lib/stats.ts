@@ -57,7 +57,7 @@ export const addStatsForCompletedGame = (
   return stats
 }
 
-const defaultStats: GameStats = {
+export const defaultStats: GameStats = {
   winDistribution: [0, 0, 0, 0, 0, 0],
   gamesFailed: 0,
   currentStreak: 0,

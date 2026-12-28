@@ -1,6 +1,11 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { SettingsModal } from './SettingsModal'
 import {
+  createBackup,
+  previousBackupKey,
+  maxBackupBytes,
+} from '../../lib/backup'
+import {
   SETTINGS_TITLE,
   DARK_MODE_TEXT,
   TIME_TRACKING_SETTING_TEXT,
@@ -17,6 +22,7 @@ const renderModal = (overrides = {}) => {
     timingDeferred: false,
     handleTimeTracking: jest.fn(),
     handleRefresh: jest.fn(),
+    onRestore: jest.fn(),
     accessibility: {
       highContrast: false,
       largeKeys: false,
@@ -99,5 +105,61 @@ describe('SettingsModal', () => {
     const props = renderModal()
     fireEvent.click(screen.getByRole('button', { name: REFRESH_SETTING_TEXT }))
     expect(props.handleRefresh).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Moji podaci', () => {
+  const button = (name: string) => screen.getByRole('button', { name })
+  function open() {
+    const props = renderModal()
+    fireEvent.click(button('Moji podaci'))
+    return props
+  }
+  function select(text: string) {
+    const file = new File([text], 'Bukvar.json', { type: 'application/json' })
+    fireEvent.change(screen.getByLabelText('Sigurnosna kopija Bukvara'), {
+      target: { files: [file] },
+    })
+  }
+  afterEach(() => localStorage.clear())
+  test('file preview, cancellation and repeated selection never write until explicitly confirmed', async () => {
+    const props = open()
+    const file = JSON.stringify({ ...createBackup(), theme: 'dark' })
+    select(file)
+    await screen.findByText('Pregled kopije')
+    expect(button('Potvrdi zamjenu')).toBeDisabled()
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(button('Odustani'))
+    expect(localStorage.length).toBe(0)
+    select(file)
+    await screen.findByText('Pregled kopije')
+    expect(screen.getByRole('checkbox')).not.toBeChecked()
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(button('Potvrdi zamjenu'))
+    expect(props.onRestore).toHaveBeenCalledTimes(1)
+    expect(localStorage.theme).toBe('dark')
+    expect(
+      JSON.parse(localStorage.getItem(previousBackupKey)!).theme
+    ).toBeNull()
+  })
+  test('undo uses the same preview and explicit confirmation', () => {
+    localStorage.setItem(previousBackupKey, JSON.stringify(createBackup()))
+    localStorage.setItem('theme', 'light')
+    open()
+    fireEvent.click(button('Vrati prethodne podatke'))
+    expect(button('Potvrdi zamjenu')).toBeDisabled()
+    fireEvent.click(button('Nazad na moje podatke'))
+    fireEvent.click(button('Nazad na postavke'))
+    expect(button('Moji podaci')).toHaveFocus()
+    expect(localStorage.theme).toBe('light')
+  })
+  test('rejects oversized and corrupted files without exposing contents or touching storage', async () => {
+    open()
+    select(' '.repeat(maxBackupBytes + 1))
+    expect(screen.getByRole('alert')).toHaveTextContent(/prevelika/)
+    select('private invalid data')
+    await screen.findByText(/nije ispravna/)
+    expect(screen.queryByText(/private/)).toBeNull()
+    expect(localStorage.length).toBe(0)
   })
 })

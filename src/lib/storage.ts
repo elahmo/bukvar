@@ -36,6 +36,46 @@ export function createStorage() {
         return null
       }
     },
+    // A restore must reach disk in full, never spill into the per-key fallback.
+    // Snapshot everything before writing and undo in reverse order on failure.
+    replace(updates: Record<string, string | null>) {
+      if (temporary.size)
+        throw new Error('Trajno čuvanje podataka nije dostupno.')
+      const undo: [string, string | null][] = []
+      function persist(key: string, value: string | null) {
+        if (value === null) localStorage.removeItem(key)
+        else localStorage.setItem(key, value)
+        if (localStorage.getItem(key) !== value) throw new Error()
+      }
+      try {
+        const changes = Object.entries(updates).map(([key, value]) => ({
+          key,
+          value,
+          old: localStorage.getItem(key),
+        }))
+        for (const { key, value, old } of changes) {
+          if (value === old) continue
+          undo.push([key, old])
+          persist(key, value)
+        }
+      } catch {
+        let failed = false
+        for (const [key, old] of undo.reverse()) {
+          try {
+            if (localStorage.getItem(key) !== old) persist(key, old)
+          } catch {
+            failed = true
+          }
+        }
+        if (failed)
+          throw new Error(
+            'Vraćanje je prekinuto. Provjeri podatke i postavke preglednika.'
+          )
+        throw new Error(
+          'Podaci nisu zamijenjeni. Provjeri slobodan prostor i postavke preglednika.'
+        )
+      }
+    },
     setItem: write,
     removeItem: (key: string) => write(key, null),
     isTemporary: () => temporary.size > 0,

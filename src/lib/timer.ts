@@ -144,13 +144,15 @@ export const bucketSolveTime = (ms: number): string => {
   return '>10m'
 }
 
-export const clearTimer = (): void => {
+// Detach the old clock without deleting the newly restored one on disk.
+export const resetTimer = (): void => {
   stopTicking()
   state = null
+}
+
+export const clearTimer = (): void => {
+  resetTimer()
   storage.removeItem(STORAGE_KEY)
 }
 
-export const __resetForTests = (): void => {
-  stopTicking()
-  state = null
-}
+export const __resetForTests = resetTimer

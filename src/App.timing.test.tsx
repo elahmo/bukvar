@@ -3,6 +3,7 @@ import App from './App'
 import { puzzleDay, solution } from './lib/words'
 import { __resetForTests } from './lib/timer'
 import { getTrophies } from './lib/trophies'
+import { createBackup, previousBackupKey, restoreBackup } from './lib/backup'
 
 jest.mock('./lib/community', () => ({
   ...jest.requireActual('./lib/community'),
@@ -48,6 +49,47 @@ afterEach(() => {
   __resetForTests()
   localStorage.clear()
   jest.useRealTimers()
+})
+
+test('a restore in another tab stops a running clock and reloads a finished board without a second celebration', () => {
+  const backup = createBackup()
+  render(<App />)
+  key('a')
+  advance(3000)
+  restoreBackup(
+    {
+      ...backup,
+      theme: 'dark',
+      game: { guesses: [solution], elapsedMs: 39000, untimed: false },
+      stats: {
+        ...backup.stats,
+        currentStreak: 1,
+        bestStreak: 1,
+        totalGames: 1,
+        successRate: 100,
+        winDistribution: [1, 0, 0, 0, 0, 0],
+        activity: { [puzzleDay]: 1 },
+      },
+    },
+    createBackup()
+  )
+  fireEvent(
+    window,
+    new StorageEvent('storage', {
+      key: previousBackupKey,
+      newValue: localStorage.getItem(previousBackupKey),
+    })
+  )
+  expect(screen.getByText('Podaci su vraćeni.')).toBeInTheDocument()
+  expect(document.documentElement).toHaveClass('dark')
+  advance(6000)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(JSON.parse(localStorage.gameTimer)).toMatchObject({
+    finished: true,
+    accumulatedMs: 39000,
+  })
+  expect(JSON.parse(localStorage.gameState).guesses).toEqual([solution])
+  expect(JSON.parse(localStorage.gameStats).totalGames).toBe(1)
 })
 
 test('interrupting timing cannot create a record or speed trophy after reloading', () => {

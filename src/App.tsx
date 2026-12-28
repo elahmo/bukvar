@@ -6,7 +6,8 @@ import {
   PlusCircleIcon,
 } from '@heroicons/react/outline'
 import { FeatureSource, plausible, track } from './lib/analytics'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { previousBackupKey } from './lib/backup'
 import './App.css'
 import { BukvarLogo } from './components/BukvarLogo'
 import { Alert } from './components/alerts/Alert'
@@ -65,6 +66,7 @@ import {
   isTimerStarted,
   pauseTimer,
   resumeTimer,
+  resetTimer,
   startTimer,
 } from './lib/timer'
 import {
@@ -97,6 +99,32 @@ const todayMeaning = WORD_DEFINITIONS[solution.toLowerCase()]
 type Panel = NewsTarget | 'stats' | 'about' | 'help' | 'onboarding' | 'popup'
 
 function App() {
+  // Rehydrate every game hook together, including in other open tabs. The
+  // previous-copy record is written last, only once the restore succeeds.
+  const [revision, setRevision] = useState(0)
+  const restored = useCallback(() => {
+    resetTimer()
+    setRevision((n) => n + 1)
+  }, [])
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === previousBackupKey && event.newValue) restored()
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [restored])
+  return (
+    <Game key={revision} justRestored={revision > 0} onRestore={restored} />
+  )
+}
+
+function Game({
+  justRestored,
+  onRestore,
+}: {
+  justRestored: boolean
+  onRestore: () => void
+}) {
   const { settings, update } = useAccessibility()
   const prefersDarkMode = window.matchMedia(
     '(prefers-color-scheme: dark)'
@@ -118,19 +146,21 @@ function App() {
   const [isGameLost, setIsGameLost] = useState(false)
   const [lossAlertOpen, setLossAlertOpen] = useState(false)
   useEffect(() => {
-    if (!isGameLost) return
+    if (!isGameLost || (justRestored && savedGame?.guesses.length === 6)) return
     setLossAlertOpen(true)
     // The definition keeps the answer visible. Don't cover the header forever.
     if (!todayMeaning) return
     const id = setTimeout(() => setLossAlertOpen(false), ALERT_TIME_MS)
     return () => clearTimeout(id)
-  }, [isGameLost])
+  }, [isGameLost, justRestored, savedGame])
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const saved = storage.getItem('theme')
     return saved ? saved === 'dark' : prefersDarkMode
   })
   const [winTrophies, setWinTrophies] = useState<Trophy[]>([])
-  const [successAlert, setSuccessAlert] = useState<string | null>(null)
+  const [successAlert, setSuccessAlert] = useState<string | null>(
+    justRestored ? 'Podaci su vraćeni.' : null
+  )
   // Incrementing this fires a volley from <ConfettiCannons> (Bosna victory day).
   const [confettiFire, setConfettiFire] = useState(0)
   const [guesses, setGuesses] = useState<string[]>(() => {
@@ -186,6 +216,7 @@ function App() {
   const isConsentPending = timeTrackingPreference === null
   // Choose one entry screen only, never interrupting a started/restored game.
   const [panel, setPanel] = useState<Panel | null>(() => {
+    if (justRestored) return null
     if (isConsentPending && !savedGame && !stats.totalGames) return 'onboarding'
     if (
       news.popup &&
@@ -344,7 +375,9 @@ function App() {
   // todaySolveTimeMs (for the time suffix), which can now change after the
   // game ends — toggling time tracking in Settings — and must not replay the
   // alert or reopen the stats modal.
-  const gameEndAlertFiredRef = useRef(false)
+  const gameEndAlertFiredRef = useRef(
+    justRestored && (guesses.includes(solution) || guesses.length === 6)
+  )
 
   useEffect(() => {
     // A restored result must also wait for legacy timing consent.
@@ -666,6 +699,7 @@ function App() {
         accessibility={settings}
         onAccessibilityChange={update}
         handleRefresh={() => window.location.reload()}
+        onRestore={onRestore}
       />
       <Alert message={warning?.message ?? ''} isOpen={warning !== null} />
       <Alert message={CORRECT_WORD_MESSAGE(solution)} isOpen={lossAlertOpen} />
