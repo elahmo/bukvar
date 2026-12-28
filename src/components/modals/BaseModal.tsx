@@ -8,6 +8,7 @@ type Props = {
   isOpen: boolean
   handleClose: () => void
   dismissible?: boolean
+  hideTitle?: boolean
 }
 
 export const BaseModal = ({
@@ -16,6 +17,7 @@ export const BaseModal = ({
   isOpen,
   handleClose,
   dismissible = true,
+  hideTitle = false,
 }: Props) => {
   const noop = () => {}
   return (
@@ -62,7 +64,11 @@ export const BaseModal = ({
                 <div className="text-center">
                   <Dialog.Title
                     as="h2"
-                    className="px-8 text-lg leading-6 font-medium text-gray-900 dark:text-gray-100"
+                    className={
+                      hideTitle
+                        ? 'sr-only'
+                        : 'px-8 text-lg leading-6 font-medium text-gray-900 dark:text-gray-100'
+                    }
                   >
                     {title}
                   </Dialog.Title>

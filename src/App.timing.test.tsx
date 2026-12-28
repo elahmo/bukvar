@@ -4,7 +4,10 @@ import { puzzleDay, solution } from './lib/words'
 import { __resetForTests } from './lib/timer'
 import { getTrophies } from './lib/trophies'
 
-jest.mock('plausible-tracker', () => () => ({ trackEvent: jest.fn() }))
+jest.mock('./lib/community', () => ({
+  ...jest.requireActual('./lib/community'),
+  fetchCommunityStats: async () => null,
+}))
 jest.mock('./components/effects/SnowfallOverlay', () => ({
   SnowfallOverlay: () => <div data-testid="snow" />,
 }))

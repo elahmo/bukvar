@@ -1,0 +1,33 @@
+<svg viewBox="0 0 300 144" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="150" cy="78" rx="106" ry="56" fill="#93c5fd" opacity=".17"/>
+<ellipse cx="151" cy="134" rx="93" ry="6" fill="#3b82f6" opacity=".16"/>
+<path transform="translate(49 62) scale(0.9)" fill="#f4aa16" d="M0-12Q1-1 9 0 1 1 0 12-1 1-9 0-1-1 0-12Z"/>
+<path transform="translate(234 25) scale(0.75)" fill="#f4aa16" d="M0-12Q1-1 9 0 1 1 0 12-1 1-9 0-1-1 0-12Z"/>
+<path transform="translate(252 87) scale(0.55)" fill="#60a5fa" d="M0-12Q1-1 9 0 1 1 0 12-1 1-9 0-1-1 0-12Z"/>
+<path transform="translate(112 38) scale(0.53)" fill="#60a5fa" d="M0-12Q1-1 9 0 1 1 0 12-1 1-9 0-1-1 0-12Z"/>
+<g stroke="#60a5fa" stroke-width="2.3" stroke-linecap="round">
+<path d="M76 78l-8-6m35 5-2-7m120 9 10-8m-77-14-1 8"/>
+</g>
+<g transform="translate(83 43) rotate(-14)">
+<rect x="-19" y="-15" width="38" height="38" rx="8" fill="#1d4ed8"/>
+<rect x="-19" y="-19" width="38" height="38" rx="8" fill="#4384f7"/>
+<text y="7.5" fill="white" font-family="Arial,sans-serif" font-size="17" font-weight="800" text-anchor="middle">LJ</text>
+</g>
+<g transform="translate(146 25) rotate(5)">
+<rect x="-19" y="-15" width="38" height="38" rx="8" fill="#d97706"/>
+<rect x="-19" y="-19" width="38" height="38" rx="8" fill="#f9af17"/>
+<text y="7.5" fill="white" font-family="Arial,sans-serif" font-size="22" font-weight="800" text-anchor="middle">B</text>
+</g>
+<g transform="translate(199 47) rotate(14)">
+<rect x="-19" y="-15" width="38" height="38" rx="8" fill="#183fae"/>
+<rect x="-19" y="-19" width="38" height="38" rx="8" fill="#2563eb"/>
+<text y="7.5" fill="white" font-family="Arial,sans-serif" font-size="22" font-weight="800" text-anchor="middle">Č</text>
+</g>
+<path fill="#163ca6" d="M62 88Q103 78 149 96q43-18 90-8l-11 44q-48-7-78 3-39-10-77-3Z"/>
+<path fill="#3b82f6" d="M60 85q52-13 89 6 35-20 92-6l-12 42q-52-6-79 4-36-10-78-4Z"/>
+<path fill="#bfdbfe" d="M68 83q45-15 82 6 35-21 82-6l-9 40q-43-5-73 7-34-12-73-7Z"/>
+<path fill="#fff" stroke="#93b5ee" stroke-width="1.3" d="M75 76q43-13 75 13 32-26 75-13l-9 41q-31-7-66 10-30-16-66-10Z"/>
+<path fill="#e2ecfd" d="M150 89q13-10 25-13-14 17-25 51Z"/>
+<path stroke="#afc9ee" stroke-linecap="round" stroke-width="2.5" d="M150 90v36M91 85q24-4 45 8m-43 1q20-4 42 7m-40 2q20-3 31 3m39-13q20-11 44-8m-44 16q17-10 42-7m-41 15q14-7 27-7"/>
+<path fill="#fbbf24" d="M181 76q6-2 12-2l-4 47-6-5-6 6Z"/>
+</svg>

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { track } from '../../lib/analytics'
 import {
   BookOpenIcon,
   ChevronLeftIcon,
@@ -177,6 +178,7 @@ export const Dictionary = ({ entries, favorites, onBack }: Props) => {
   )
   const list = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
+  const searched = useRef(false)
   const back = useRef<HTMLButtonElement>(null)
   const origin = useRef<HTMLButtonElement | null>(null)
   const scrollPosition = useRef(0)
@@ -209,6 +211,7 @@ export const Dictionary = ({ entries, favorites, onBack }: Props) => {
   }, [query, filter, alphabetical])
 
   function open(entry: DictionaryEntry, button: HTMLButtonElement) {
+    track('featureUse', { feature: 'dictionary', action: 'detail' })
     origin.current = button
     scrollPosition.current = list.current?.scrollTop ?? 0
     setSelected(entry)
@@ -292,7 +295,16 @@ export const Dictionary = ({ entries, favorites, onBack }: Props) => {
                 placeholder="Traži riječ ili značenje"
                 autoComplete="off"
                 spellCheck={false}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  if (!searched.current && event.target.value.trim()) {
+                    searched.current = true
+                    track('featureUse', {
+                      feature: 'dictionary',
+                      action: 'search',
+                    })
+                  }
+                  setQuery(event.target.value)
+                }}
                 className="min-w-0 w-full h-11 px-10 text-base rounded-lg border border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-900 placeholder:text-sm placeholder:text-slate-600 dark:placeholder:text-slate-300"
               />
               {query && (
@@ -319,7 +331,14 @@ export const Dictionary = ({ entries, favorites, onBack }: Props) => {
                   type="button"
                   key={name}
                   aria-pressed={filter === name}
-                  onClick={() => setFilter(name)}
+                  onClick={() => {
+                    if (name !== filter)
+                      track('featureUse', {
+                        feature: 'dictionary',
+                        action: 'filter',
+                      })
+                    setFilter(name)
+                  }}
                 >
                   {name} <span>{counts[name]}</span>
                 </button>
@@ -333,14 +352,18 @@ export const Dictionary = ({ entries, favorites, onBack }: Props) => {
               favorites={favorites}
               entry={featuredEntry}
               open={(e) => open(featuredEntry, e.currentTarget)}
-              shuffle={() =>
+              shuffle={() => {
+                track('featureUse', {
+                  feature: 'dictionary',
+                  action: 'shuffle',
+                })
                 setFeatured(
                   (featured +
                     1 +
                     Math.floor(Math.random() * (entries.length - 1))) %
                     entries.length
                 )
-              }
+              }}
             />
           </div>
         )}

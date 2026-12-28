@@ -5,8 +5,8 @@ import {
   InformationCircleIcon,
   PlusCircleIcon,
 } from '@heroicons/react/outline'
-import Plausible from 'plausible-tracker'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { FeatureSource, plausible, track } from './lib/analytics'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import { Alert } from './components/alerts/Alert'
 import { TrophyToast } from './components/alerts/TrophyToast'
@@ -25,10 +25,9 @@ import { InfoModal } from './components/modals/InfoModal'
 import { SettingsModal } from './components/modals/SettingsModal'
 import { StatsModal } from './components/modals/StatsModal'
 import { SuggestWordModal } from './components/modals/SuggestWordModal'
-import { PravopisLinkModal } from './components/modals/PravopisLinkModal'
 import { TimeTrackingConsentModal } from './components/modals/TimeTrackingConsentModal'
-import { WomensDayModal } from './components/modals/WomensDayModal'
-import { WordlistUpdateModal } from './components/modals/WordlistUpdateModal'
+import type { NewsTarget } from './constants/announcements'
+import { useNews } from './lib/news'
 import {
   ABOUT_GAME_MESSAGE,
   CORRECT_WORD_MESSAGE,
@@ -95,11 +94,7 @@ const ALERT_TIME_MS = 3000
 // card is readable first. Undefined for words not yet defined (card is skipped).
 const todayMeaning = WORD_DEFINITIONS[solution.toLowerCase()]
 
-// Module-level so the tracker isn't re-instantiated on every render.
-const plausible = Plausible({
-  domain: 'elahmo.github.io',
-  apiHost: 'https://plausible.novalic.xyz',
-})
+type Panel = NewsTarget | 'stats' | 'about' | 'help' | 'onboarding' | 'popup'
 
 function App() {
   const { settings, update } = useAccessibility()
@@ -109,35 +104,17 @@ function App() {
 
   const [currentGuess, setCurrentGuess] = useState('')
   const [isGameWon, setIsGameWon] = useState(false)
-  const [isInfoModalOpen, setIsInfoModalOpen] = useState(false)
-  const [isPravopisLinkModalOpen, setIsPravopisLinkModalOpen] = useState(false)
-  const [isWomensDayModalOpen, setIsWomensDayModalOpen] = useState(false)
-  const [isWordlistUpdateModalOpen, setIsWordlistUpdateModalOpen] =
-    useState(false)
-  // True when the one-time "word list updated" notice is due but is waiting for
-  // the intro InfoModal to be dismissed first (so first-time players don't get
-  // two stacked modals).
-  const [announcementPending, setAnnouncementPending] = useState(false)
-  const [isAboutModalOpen, setIsAboutModalOpen] = useState(false)
+  const [savedGame] = useState(loadGameStateFromLocalStorage)
+  const news = useNews(puzzleDay)
   const [warning, setWarning] = useState<{ message: string } | null>(null)
   useEffect(() => {
     if (!warning) return
     const id = setTimeout(() => setWarning(null), ALERT_TIME_MS)
     return () => clearTimeout(id)
   }, [warning])
-  const [isStatsModalOpen, setIsStatsModalOpen] = useState(false)
-  const [dictionaryOpen, setDictionaryOpen] = useState(false)
   const favorites = useFavoriteWords()
   const statsTimeout = useRef<number>()
   useEffect(() => () => window.clearTimeout(statsTimeout.current), [])
-  const openStats = useCallback((dictionary = false) => {
-    // Manual navigation takes priority over the delayed post-game dialog.
-    window.clearTimeout(statsTimeout.current)
-    setDictionaryOpen(dictionary)
-    setIsStatsModalOpen(true)
-  }, [])
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false)
-  const [isSuggestWordModalOpen, setIsSuggestWordModalOpen] = useState(false)
   const [isGameLost, setIsGameLost] = useState(false)
   const [lossAlertOpen, setLossAlertOpen] = useState(false)
   useEffect(() => {
@@ -157,10 +134,7 @@ function App() {
   // Incrementing this fires a volley from <ConfettiCannons> (Bosna victory day).
   const [confettiFire, setConfettiFire] = useState(0)
   const [guesses, setGuesses] = useState<string[]>(() => {
-    const loaded = loadGameStateFromLocalStorage()
-    if (loaded == null) {
-      setIsInfoModalOpen(true)
-    }
+    const loaded = savedGame
     if (loaded?.solution !== solution) {
       return []
     }
@@ -210,75 +184,53 @@ function App() {
     setTimingDeferred(true)
   }
   const isConsentPending = timeTrackingPreference === null
-  // Stack with the InfoModal: the consent modal only becomes visible once the
-  // intro popup is dismissed (or wasn't shown to begin with). Input is gated
-  // on isConsentPending regardless, so users can't sneak guesses through
-  // while one modal hides behind the other.
-  const isConsentModalVisible = isConsentPending && !isInfoModalOpen
-  const [isTabHidden, setIsTabHidden] = useState(
-    typeof document !== 'undefined' ? document.hidden : false
+  // Choose one entry screen only, never interrupting a started/restored game.
+  const [panel, setPanel] = useState<Panel | null>(() => {
+    if (isConsentPending && !savedGame && !stats.totalGames) return 'onboarding'
+    if (
+      news.popup &&
+      !isConsentPending &&
+      stats.totalGames > 0 &&
+      !guesses.length &&
+      !timingDeferred &&
+      !isTimerStarted() &&
+      stats.activity?.[puzzleDay] === undefined
+    )
+      return 'popup'
+    return null
+  })
+  const onboarding = panel === 'onboarding'
+  const { popup, markRead } = news
+  const hasNews = !onboarding && news.unread.size > 0
+  const popupSeen = useRef(false)
+  const [isTabHidden, setIsTabHidden] = useState(document.hidden)
+  useEffect(() => {
+    // A background tab isn't an impression. Refocusing shouldn't count twice.
+    if (panel !== 'popup' || !popup || isTabHidden || popupSeen.current) return
+    popupSeen.current = true
+    if (news.popupRead) {
+      setPanel(null) // Already seen in a different tab while this one was hidden.
+      return
+    }
+    track('newsPopup', { post: popup.id })
+    markRead([popup.id])
+  }, [panel, popup, markRead, isTabHidden, news.popupRead])
+  function navigate(
+    next: Exclude<Panel, 'onboarding' | 'popup'>,
+    source: FeatureSource = 'header'
+  ) {
+    // The trophy shelf reports its own open: the news link can land on a wrapped gift.
+    if (next !== 'trophies') track('featureOpen', { feature: next, source })
+    window.clearTimeout(statsTimeout.current)
+    setPanel(next)
+  }
+  const closePanel = () => setPanel(null)
+  const isConsentModalVisible = isConsentPending && !onboarding
+
+  useEffect(
+    () => watchPuzzleDate(puzzleDay, () => window.location.reload()),
+    []
   )
-
-  const shouldShowPravopisLink = () => {
-    // Temporarily disable Pravopis banner
-    return false
-
-    // Original implementation
-    /*
-    const lastShown = storage.getItem('pravopisLinkLastShown')
-    if (!lastShown) return true
-    const oneWeekAgo = new Date()
-    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7)
-    return new Date(lastShown) < oneWeekAgo
-    */
-  }
-
-  const isInternationalWomensDay = () => {
-    const today = new Date()
-    return today.getMonth() === 2 && today.getDate() === 8 // March is month 2 (0-indexed)
-  }
-
-  // One-time notice that the word list was relaunched (new randomized list from
-  // 2026-06-29). Shown once per user, and only during a ~2-week window so that
-  // players who join long after the change don't get a stale "updated" popup.
-  const shouldShowWordlistUpdate = () => {
-    if (storage.getItem('wordlistUpdateSeen')) return false
-    const now = new Date()
-    const start = new Date(2026, 5, 29) // 2026-06-29 (month is 0-indexed)
-    const end = new Date(2026, 6, 13, 23, 59, 59) // through 2026-07-13
-    return now >= start && now <= end
-  }
-
-  useEffect(() => {
-    if (shouldShowPravopisLink()) {
-      setIsPravopisLinkModalOpen(true)
-      storage.setItem('pravopisLinkLastShown', new Date().toISOString())
-    }
-
-    // Check if it's International Women's Day
-    if (isInternationalWomensDay()) {
-      setIsWomensDayModalOpen(true)
-    }
-
-    // Queue the one-time word-list-update notice (actual display is deferred to
-    // the watcher effect below so it never stacks on the intro InfoModal).
-    if (shouldShowWordlistUpdate()) {
-      setAnnouncementPending(true)
-    }
-
-    return watchPuzzleDate(puzzleDay, () => window.location.reload())
-  }, [])
-
-  // Show the deferred word-list-update notice once the intro InfoModal is gone
-  // (returning players: immediately; first-time players: after they close the
-  // intro). Marked seen on display so it only ever shows once.
-  useEffect(() => {
-    if (announcementPending && !isInfoModalOpen) {
-      setIsWordlistUpdateModalOpen(true)
-      setAnnouncementPending(false)
-      storage.setItem('wordlistUpdateSeen', '1')
-    }
-  }, [announcementPending, isInfoModalOpen])
 
   useEffect(() => {
     if (isDarkMode) {
@@ -298,23 +250,14 @@ function App() {
   useEffect(() => {
     let active = true
     fetchCommunityStats().then((c) => {
-      if (active) setCommunity(c)
+      if (active && c !== null) setCommunity(c)
     })
     return () => {
       active = false
     }
   }, [])
 
-  const anyModalOpen =
-    isInfoModalOpen ||
-    isPravopisLinkModalOpen ||
-    isWomensDayModalOpen ||
-    isWordlistUpdateModalOpen ||
-    isAboutModalOpen ||
-    isStatsModalOpen ||
-    isSuggestWordModalOpen ||
-    isSettingsModalOpen ||
-    isConsentModalVisible
+  const anyModalOpen = panel !== null || isConsentPending
   const paused = anyModalOpen || isTabHidden
 
   useEffect(() => {
@@ -386,8 +329,9 @@ function App() {
   }
 
   useEffect(() => {
-    saveGameStateToLocalStorage({ guesses, solution })
-  }, [guesses])
+    // A reload mid-tutorial is still a first visit, not a legacy consent prompt.
+    if (!onboarding) saveGameStateToLocalStorage({ guesses, solution })
+  }, [guesses, onboarding])
 
   // Fire the end-of-game celebration exactly once. The effect also depends on
   // todaySolveTimeMs (for the time suffix), which can now change after the
@@ -396,7 +340,8 @@ function App() {
   const gameEndAlertFiredRef = useRef(false)
 
   useEffect(() => {
-    if (gameEndAlertFiredRef.current) {
+    // A restored result must also wait for legacy timing consent.
+    if (isConsentPending || gameEndAlertFiredRef.current) {
       return
     }
     if (isGameWon) {
@@ -426,18 +371,18 @@ function App() {
     if (isGameWon || isGameLost) {
       gameEndAlertFiredRef.current = true
       statsTimeout.current = window.setTimeout(
-        () => openStats(),
+        () => setPanel((current) => current ?? 'stats'),
         ALERT_TIME_MS + (todayMeaning ? 1500 : 0)
       )
     }
   }, [
+    isConsentPending,
     isGameWon,
     isGameLost,
     todaySolveTimeMs,
     celebrationActive,
     community,
     winTrophies,
-    openStats,
   ])
 
   useEffect(() => {
@@ -593,33 +538,46 @@ function App() {
           {
             label: 'Predloži novu riječ',
             Icon: PlusCircleIcon,
-            open: setIsSuggestWordModalOpen,
+            open: () => navigate('suggest'),
           },
           {
             label: 'Kako igrati?',
             Icon: InformationCircleIcon,
-            open: setIsInfoModalOpen,
+            open: () => navigate('help'),
           },
           {
             label: STATISTICS_TITLE,
             Icon: ChartBarIcon,
-            open: () => openStats(),
+            open: () => navigate('stats'),
           },
           {
             label: SETTINGS_TITLE,
             Icon: CogIcon,
-            open: setIsSettingsModalOpen,
+            open: () => navigate('settings'),
           },
         ].map(({ label, Icon, open }) => (
           <button
             key={label}
             type="button"
-            className="flex items-center justify-center w-[44px] h-[44px] shrink-0 rounded dark:text-white hover:bg-gray-100 dark:hover:bg-slate-700"
+            className="relative flex items-center justify-center w-[44px] h-[44px] shrink-0 rounded dark:text-white hover:bg-gray-100 dark:hover:bg-slate-700"
             aria-label={label}
             aria-haspopup="dialog"
-            onClick={() => open(true)}
+            onClick={open}
+            aria-describedby={
+              Icon === InformationCircleIcon && hasNews
+                ? 'news-unread'
+                : undefined
+            }
           >
             <Icon className="h-5 w-5" aria-hidden="true" />
+            {Icon === InformationCircleIcon && hasNews && (
+              <>
+                <span className="news-dot" />
+                <span className="sr-only" id="news-unread">
+                  Ima nepročitanih novosti.
+                </span>
+              </>
+            )}
           </button>
         ))}
       </header>
@@ -646,7 +604,7 @@ function App() {
               onDelete={onDelete}
               onEnter={onEnter}
               guesses={guesses}
-              disabled={anyModalOpen || isConsentPending}
+              disabled={anyModalOpen}
               showSnow={winterThemeActive && !settings.reduceMotion}
               isDarkMode={isDarkMode}
             />
@@ -657,7 +615,7 @@ function App() {
                 type="button"
                 aria-haspopup="dialog"
                 className="flex min-h-[40px] items-center gap-1 px-3 rounded-lg text-sm font-medium text-blue-800 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900 dark:text-blue-100"
-                onClick={() => openStats(true)}
+                onClick={() => navigate('dictionary', 'board')}
               >
                 <BookOpenIcon aria-hidden="true" className="w-5 h-5" /> Moj
                 rječnik
@@ -666,23 +624,45 @@ function App() {
             <button
               type="button"
               className="flex min-h-[40px] items-center px-4 rounded-lg text-sm font-medium text-indigo-800 bg-indigo-100 hover:bg-indigo-200 select-none"
-              onClick={() => setIsAboutModalOpen(true)}
+              onClick={() => navigate('about', 'board')}
             >
               {ABOUT_GAME_MESSAGE}
             </button>
           </div>
         </div>
       </div>
-      <InfoModal
-        isOpen={isInfoModalOpen}
-        handleClose={() => setIsInfoModalOpen(false)}
-      />
+      {(panel === 'help' || panel === 'onboarding' || panel === 'popup') && (
+        <InfoModal
+          initial={panel}
+          news={news}
+          handleClose={closePanel}
+          navigate={(target) =>
+            navigate(target, target === 'about' ? 'help' : 'news')
+          }
+          onFinish={(timed) => {
+            handleTimeTracking(timed)
+            // Pre-existing releases are available in the archive, not new to this player.
+            markRead(Array.from(news.unread))
+            closePanel()
+          }}
+        />
+      )}
       <StatsModal
-        isOpen={isStatsModalOpen}
-        dictionaryOpen={dictionaryOpen}
-        setDictionaryOpen={setDictionaryOpen}
+        isOpen={
+          panel === 'stats' ||
+          panel === 'dictionary' ||
+          panel === 'calendar' ||
+          panel === 'trophies'
+        }
+        dictionaryOpen={panel === 'dictionary'}
+        setDictionaryOpen={(show) =>
+          show ? navigate('dictionary', 'stats') : setPanel('stats')
+        }
+        destination={
+          panel === 'calendar' || panel === 'trophies' ? panel : undefined
+        }
         favorites={favorites}
-        handleClose={() => setIsStatsModalOpen(false)}
+        handleClose={closePanel}
         guesses={guesses}
         gameStats={stats}
         isGameLost={isGameLost}
@@ -691,34 +671,16 @@ function App() {
         isTimeTrackingEnabled={isTimeTrackingEnabled}
         community={community}
       />
-      <SuggestWordModal
-        isOpen={isSuggestWordModalOpen}
-        handleClose={() => setIsSuggestWordModalOpen(false)}
-      />
-      <AboutModal
-        isOpen={isAboutModalOpen}
-        handleClose={() => setIsAboutModalOpen(false)}
-      />
-      <PravopisLinkModal
-        isOpen={isPravopisLinkModalOpen}
-        handleClose={() => setIsPravopisLinkModalOpen(false)}
-      />
-      <WomensDayModal
-        isOpen={isWomensDayModalOpen}
-        handleClose={() => setIsWomensDayModalOpen(false)}
-      />
-      <WordlistUpdateModal
-        isOpen={isWordlistUpdateModalOpen}
-        handleClose={() => setIsWordlistUpdateModalOpen(false)}
-      />
+      <SuggestWordModal isOpen={panel === 'suggest'} handleClose={closePanel} />
+      <AboutModal isOpen={panel === 'about'} handleClose={closePanel} />
       <TimeTrackingConsentModal
         isOpen={isConsentModalVisible}
         handleEnable={handleEnableTimeTracking}
         handleDisable={handleDisableTimeTracking}
       />
       <SettingsModal
-        isOpen={isSettingsModalOpen}
-        handleClose={() => setIsSettingsModalOpen(false)}
+        isOpen={panel === 'settings'}
+        handleClose={closePanel}
         isDarkMode={isDarkMode}
         handleDarkMode={handleDarkMode}
         isTimeTrackingEnabled={isTimeTrackingEnabled}

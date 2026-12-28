@@ -1,4 +1,5 @@
-import { ReactNode, useMemo, useState } from 'react'
+import { ReactNode, useEffect, useMemo, useState } from 'react'
+import { track } from '../../lib/analytics'
 import { ChevronRightIcon, LockClosedIcon } from '@heroicons/react/outline'
 import { StarIcon } from '@heroicons/react/solid'
 import type { GameStats } from '../../lib/localStorage'
@@ -85,7 +86,9 @@ const TrophyCard = ({ trophy, isNew, favorite, onPin }: CardProps) => {
 export const TrophyShelf = ({
   stats,
   children,
+  startOpen = false,
 }: {
+  startOpen?: boolean
   stats: GameStats
   children: ReactNode
 }) => {
@@ -93,10 +96,18 @@ export const TrophyShelf = ({
   const earned = all.filter((t) => t.earned)
   const [shelf, setShelf] = useState(loadShelf)
   const [openedNow, setOpenedNow] = useState<Trophy[]>([])
-  const [group, setGroup] = useState<TrophyGroup | null>(null)
   const pending = earned.filter((t) => !shelf.opened.includes(t.id))
   const favorite = earned.find((t) => t.id === shelf.favorite)
   const gift = pending.length > 0
+  // A news link may open the shelf, but never unwrap a gift on the player's behalf.
+  const [openedFromNews] = useState(startOpen && !gift)
+  const [group, setGroup] = useState<TrophyGroup | null>(
+    openedFromNews ? favorite?.group ?? groups[0] : null
+  )
+  useEffect(() => {
+    if (openedFromNews)
+      track('featureOpen', { feature: 'trophies', source: 'news' })
+  }, [openedFromNews])
   const cards = all.filter((t) => t.group === group)
   const isNew = (t: Trophy) => openedNow.some((item) => item.id === t.id)
   // Put the prizes from this gift in the first row, even on small screens.
@@ -113,6 +124,10 @@ export const TrophyShelf = ({
       setOpenedNow([])
       return
     }
+    track('featureOpen', {
+      feature: 'trophies',
+      source: gift ? 'gift' : 'stats',
+    })
     if (gift) {
       setOpenedNow(pending)
       save({ ...shelf, opened: earned.map((t) => t.id) })
@@ -191,7 +206,14 @@ export const TrophyShelf = ({
               <button
                 type="button"
                 key={name}
-                onClick={() => setGroup(name)}
+                onClick={() => {
+                  if (group !== name)
+                    track('featureUse', {
+                      feature: 'trophies',
+                      action: 'category',
+                    })
+                  setGroup(name)
+                }}
                 aria-pressed={group === name}
                 className={`flex-1 rounded-md py-2 text-xs font-semibold ${
                   group === name
@@ -219,12 +241,14 @@ export const TrophyShelf = ({
                 trophy={t}
                 favorite={favorite?.id === t.id}
                 isNew={isNew(t)}
-                onPin={() =>
-                  save({
-                    ...shelf,
-                    favorite: favorite?.id === t.id ? undefined : t.id,
+                onPin={() => {
+                  const pinned = favorite?.id === t.id
+                  track('featureUse', {
+                    feature: 'trophies',
+                    action: pinned ? 'unpin' : 'pin',
                   })
-                }
+                  save({ ...shelf, favorite: pinned ? undefined : t.id })
+                }}
               />
             ))}
           </div>

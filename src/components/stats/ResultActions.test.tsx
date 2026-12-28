@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { ResultActions } from './ResultActions'
+import { plausible } from '../../lib/analytics'
 
 const text = 'Bukvar 1073 1/6\n\n🟩🟩🟩🟩🟩\n\n⏱ 1:15'
 const writeText = jest.fn()
@@ -74,6 +75,19 @@ test.each(['success', 'AbortError', 'NotAllowedError'])(
       click('Podijeli')
     })
     expect(share).toHaveBeenCalledWith({ text })
+    expect(plausible.trackEvent).toHaveBeenCalledTimes(1)
+    expect(plausible.trackEvent).toHaveBeenCalledWith('resultAction', {
+      props: {
+        action: 'share',
+        clipboard: 'copied',
+        native:
+          mode === 'success'
+            ? 'shared'
+            : mode === 'AbortError'
+            ? 'cancelled'
+            : 'failed',
+      },
+    })
     expect(writeText).toHaveBeenCalledTimes(1)
     expect(writeText).toHaveBeenCalledWith(text)
     expect(Boolean(screen.queryByText(/Dijeljenje nije/))).toBe(

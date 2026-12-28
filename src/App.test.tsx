@@ -1,5 +1,14 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react'
+import { practiceWords } from './components/guide/Guide'
+import { solution } from './lib/words'
+import { __resetForTests } from './lib/timer'
 import App from './App'
 import {
   GAME_TITLE,
@@ -9,6 +18,13 @@ import {
   TIME_TRACKING_CONSENT_DISABLE,
   TIME_TRACKING_SETTING_TEXT,
 } from './constants/strings'
+
+import { plausible } from './lib/analytics'
+
+jest.mock('./lib/community', () => ({
+  ...jest.requireActual('./lib/community'),
+  fetchCommunityStats: async () => null,
+}))
 
 beforeEach(() => {
   localStorage.clear()
@@ -28,6 +44,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  __resetForTests()
   localStorage.clear()
 })
 
@@ -37,10 +54,7 @@ test('renders App component', () => {
   expect(linkElement).toBeInTheDocument()
 })
 
-// Returning users have a gameState entry; suppressing the auto-open of the
-// intro InfoModal lets us assert on the consent modal directly. The brand-new
-// user flow (InfoModal first, then consent) is covered in the "modal stacking"
-// describe block below.
+// Legacy players without a preference still get the standalone consent choice.
 const seedReturningUser = () =>
   localStorage.setItem(
     'gameState',
@@ -199,21 +213,24 @@ describe('time-tracking consent flow', () => {
   })
 })
 
-describe('modal stacking — brand new user', () => {
-  // With no localStorage at all, the existing intro InfoModal auto-opens.
-  // Before this fix, the consent modal also rendered at the same z-index and
-  // they stomped on each other. They should now show one at a time.
-
-  test('on first ever load, the InfoModal is visible and the consent modal is hidden behind it', () => {
+describe('guided onboarding', () => {
+  const click = (name: string) =>
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name })
+    )
+  test('a fresh or interrupted visit opens only the welcome screen', () => {
+    const view = render(<App />)
+    click('Isprobaj igru')
+    view.unmount()
     render(<App />)
-    // InfoModal title is "Kako igrati?"
-    expect(screen.getByText('Kako igrati?')).toBeInTheDocument()
+    expect(screen.getByText('Dobro došli u Bukvar!')).toBeInTheDocument()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
     expect(
       screen.queryByText(TIME_TRACKING_CONSENT_TITLE)
     ).not.toBeInTheDocument()
   })
 
-  test('input is blocked while the InfoModal is on top and consent is still pending', () => {
+  test('input is blocked while the tutorial is open', () => {
     render(<App />)
     fireEvent.keyDown(window, { code: 'KeyA', key: 'a' })
     fireEvent.keyDown(window, { code: 'KeyB', key: 'b' })
@@ -226,15 +243,78 @@ describe('modal stacking — brand new user', () => {
     }
   })
 
-  test('closing the InfoModal reveals the consent modal underneath', async () => {
-    render(<App />)
-    expect(screen.getByText('Kako igrati?')).toBeInTheDocument()
-    // Modals render in a Headless UI portal outside the render container —
-    // query the document and click the InfoModal's X icon.
-    fireEvent.click(screen.getByRole('button', { name: 'Zatvori' }))
-    await waitFor(() =>
-      expect(screen.getByText(TIME_TRACKING_CONSENT_TITLE)).toBeInTheDocument()
+  test('skipping is untimed by default and leads straight to play', () => {
+    const view = render(<App />)
+    click('Već znam igrati')
+    expect(screen.getByRole('switch')).not.toBeChecked()
+    click('Zaigraj!')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(localStorage.timeTrackingPreference).toBe('"off"')
+    expect((plausible.trackEvent as jest.Mock).mock.calls).toEqual(
+      ['welcome', 'skipped', 'play'].map((step) => [
+        'guideStep',
+        { props: { source: 'onboarding', step } },
+      ])
     )
+    view.unmount()
+    render(<App />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  test('practice is isolated and timing starts only after opting in and typing a real letter', () => {
+    render(<App />)
+    const { answer } = practiceWords(solution)
+    click('Isprobaj igru')
+    click('Pošalji')
+    click(answer[2])
+    expect(screen.getByText(`Probaj slovo ${answer[1]}.`)).toBeInTheDocument()
+    for (const letter of answer.slice(1, 4)) click(letter)
+    click('Pošalji')
+    expect(screen.getByText('Odlično!')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('switch'))
+    expect(localStorage.getItem('timeTrackingPreference')).toBeNull()
+    click('Zaigraj!')
+    expect(localStorage.timeTrackingPreference).toBe('"on"')
+    expect((plausible.trackEvent as jest.Mock).mock.calls).toEqual(
+      ['welcome', 'example', 'practice', 'won', 'play'].map((step) => [
+        'guideStep',
+        { props: { source: 'onboarding', step } },
+      ])
+    )
+    expect(JSON.parse(localStorage.gameState).guesses).toEqual([])
+    for (const key of [
+      'gameTimer',
+      'gameStats',
+      'trophyShelf',
+      'favoriteWords',
+    ])
+      expect(localStorage.getItem(key)).toBeNull()
+    fireEvent.keyDown(window, { key: 'a' })
+    expect(localStorage.getItem('gameTimer')).not.toBeNull()
+  })
+
+  test('replay from help returns to instructions without changing a game or the timing choice', () => {
+    localStorage.gameState = JSON.stringify({
+      solution,
+      guesses: [solution === 'AROMA' ? 'PILOT' : 'AROMA'],
+    })
+    localStorage.timeTrackingPreference = '"off"'
+    render(<App />)
+    const before = localStorage.gameState
+    fireEvent.click(screen.getByRole('button', { name: 'Kako igrati?' }))
+    click('Isprobaj primjer')
+    click('Pošalji')
+    for (const letter of practiceWords(solution).answer.slice(1, 4))
+      click(letter)
+    click('Pošalji')
+    expect(screen.queryByRole('switch')).toBeNull()
+    click('Nazad na upute')
+    expect(screen.getByText('Isprobaj primjer')).toBeInTheDocument()
+    expect(plausible.trackEvent).toHaveBeenLastCalledWith('guideStep', {
+      props: { source: 'replay', step: 'won' },
+    })
+    expect(localStorage.gameState).toBe(before)
+    expect(localStorage.timeTrackingPreference).toBe('"off"')
   })
 })
 

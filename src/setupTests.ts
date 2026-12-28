@@ -4,6 +4,11 @@
 // learn more: https://github.com/testing-library/jest-dom
 import '@testing-library/jest-dom'
 
+jest.mock('plausible-tracker', () => () => ({
+  trackEvent: jest.fn(),
+  enableAutoPageviews: jest.fn(),
+}))
+
 class MockIntersectionObserver {
   observe() {}
   unobserve() {}

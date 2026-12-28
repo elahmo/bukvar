@@ -3,21 +3,28 @@ import ReactDOM from 'react-dom'
 import './index.css'
 import App from './App'
 import reportWebVitals from './reportWebVitals'
-import Plausible from 'plausible-tracker'
+import { plausible } from './lib/analytics'
 
-ReactDOM.render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-  document.getElementById('root')
-)
-
-// If you want to start measuring performance in your app, pass a function
-// to log results (for example: reportWebVitals(console.log))
-// or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
-reportWebVitals()
-const plausible = Plausible({
-  domain: 'elahmo.github.io',
-  apiHost: 'https://plausible.novalic.xyz',
-})
-plausible.enableAutoPageviews()
+const root = document.getElementById('root')
+if (
+  process.env.NODE_ENV === 'development' &&
+  new URLSearchParams(window.location.search).get('preview') === 'novosti'
+) {
+  import('./components/guide/NewsPreview').then(({ NewsPreview }) =>
+    ReactDOM.render(<NewsPreview />, root)
+  )
+} else {
+  // Start the visit before a mounted guide or popup reports its first event.
+  try {
+    plausible.enableAutoPageviews()
+  } catch {
+    // A blocked tracker should never prevent the game from mounting.
+  }
+  ReactDOM.render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>,
+    root
+  )
+  reportWebVitals()
+}

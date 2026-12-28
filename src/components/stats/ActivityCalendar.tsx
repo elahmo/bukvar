@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { track } from '../../lib/analytics'
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/outline'
 import { GameStats } from '../../lib/localStorage'
 import { formatPuzzleDay, localDay, months } from '../../lib/puzzleDate'
@@ -9,9 +10,23 @@ const nav =
 
 export const ActivityCalendar = ({
   activity = {},
-}: Pick<GameStats, 'activity'>) => {
+  focusOnOpen,
+}: Pick<GameStats, 'activity'> & { focusOnOpen?: boolean }) => {
+  const calendar = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!focusOnOpen) return
+    const id = requestAnimationFrame(() => {
+      calendar.current?.focus()
+      calendar.current?.scrollIntoView?.({ block: 'center' })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [focusOnOpen])
   const today = new Date()
   const [offset, setOffset] = useState(0)
+  function changeMonth(delta: number) {
+    track('featureUse', { feature: 'calendar', action: 'browse' })
+    setOffset(offset + delta)
+  }
   const first = new Date(today.getFullYear(), today.getMonth() + offset, 1)
   const month = first.getMonth()
   const year = first.getFullYear()
@@ -25,6 +40,8 @@ export const ActivityCalendar = ({
 
   return (
     <section
+      ref={calendar}
+      tabIndex={-1}
       aria-label="Kalendar aktivnosti"
       className="mt-4 border-t border-gray-200 dark:border-gray-600 pt-2 text-gray-900 dark:text-gray-100"
     >
@@ -34,7 +51,7 @@ export const ActivityCalendar = ({
           className={nav}
           aria-label="Prethodni mjesec"
           disabled={!dates.some((day) => day < localDay(first))}
-          onClick={() => setOffset(offset - 1)}
+          onClick={() => changeMonth(-1)}
         >
           <ChevronLeftIcon className="w-4 h-4" />
         </button>
@@ -46,7 +63,7 @@ export const ActivityCalendar = ({
           className={nav}
           aria-label="Sljedeći mjesec"
           disabled={offset === 0}
-          onClick={() => setOffset(offset + 1)}
+          onClick={() => changeMonth(1)}
         >
           <ChevronRightIcon className="w-4 h-4" />
         </button>

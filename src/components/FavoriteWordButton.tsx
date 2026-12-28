@@ -1,5 +1,6 @@
 import { StarIcon } from '@heroicons/react/outline'
 import type { FavoriteWords } from '../lib/useFavoriteWords'
+import { track } from '../lib/analytics'
 
 export const FavoriteWordButton = ({
   word,
@@ -17,7 +18,13 @@ export const FavoriteWordButton = ({
       aria-pressed={saved}
       aria-label={`${label}: ${word.normalize('NFKC')}`}
       title={label}
-      onClick={() => favorites.toggle(word)}
+      onClick={() => {
+        track('featureUse', {
+          feature: 'dictionary',
+          action: saved ? 'unfavorite' : 'favorite',
+        })
+        favorites.toggle(word)
+      }}
     >
       <StarIcon
         aria-hidden="true"

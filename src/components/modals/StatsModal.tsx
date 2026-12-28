@@ -25,6 +25,7 @@ import {
 type Props = {
   isOpen: boolean
   handleClose: () => void
+  destination?: 'calendar' | 'trophies'
   dictionaryOpen: boolean
   setDictionaryOpen: (open: boolean) => void
   favorites: FavoriteWords
@@ -66,6 +67,7 @@ export const StatsModal = (props: Props) => (
 
 // Mount the collection only inside the dialog, not while typing guesses.
 const StatsContent = ({
+  destination,
   dictionaryOpen,
   setDictionaryOpen,
   favorites,
@@ -109,7 +111,7 @@ const StatsContent = ({
         isTimeTrackingEnabled={isTimeTrackingEnabled}
         todaySolveTimeMs={todaySolveTimeMs}
       />
-      <TrophyShelf stats={gameStats}>
+      <TrophyShelf stats={gameStats} startOpen={destination === 'trophies'}>
         <button
           type="button"
           ref={dictionaryButton}
@@ -153,7 +155,10 @@ const StatsContent = ({
             text={buildShareText(guesses, isGameLost, todaySolveTimeMs)}
           />
         )}
-        <ActivityCalendar activity={gameStats.activity} />
+        <ActivityCalendar
+          activity={gameStats.activity}
+          focusOnOpen={destination === 'calendar'}
+        />
         {community && (
           <CommunitySection
             community={community}

@@ -1,0 +1,205 @@
+.guide {
+  @apply text-sm text-slate-600 dark:text-slate-300;
+}
+.guide:focus,
+.news-page:focus {
+  outline: none;
+}
+.guide-flow {
+  margin-top: -1rem;
+}
+.guide h3 {
+  @apply mb-2 font-bold tracking-tight text-gray-900 dark:text-gray-100;
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+.guide-top {
+  @apply relative flex justify-center items-center h-11 mb-2;
+}
+.guide-top button {
+  @apply absolute min-w-[44px] h-11 flex items-center justify-center rounded-lg font-semibold text-xs;
+}
+.guide-top button:first-child {
+  left: -0.75rem;
+}
+.guide-top button:last-child {
+  right: 0;
+}
+.guide-top svg {
+  @apply h-5 w-5;
+}
+.guide-progress {
+  @apply flex gap-1 items-center;
+}
+.guide-progress span {
+  @apply rounded-full w-1.5 h-1.5 bg-slate-200 dark:bg-slate-600;
+}
+.guide-progress .current {
+  @apply w-5 bg-blue-600 dark:bg-blue-400;
+}
+.guide-progress .complete {
+  @apply bg-blue-300 dark:bg-blue-200;
+}
+.guide-art {
+  @apply w-full mx-auto mb-4;
+  max-height: min(20vh, 10rem);
+  aspect-ratio: 300/144;
+}
+.guide-art.small {
+  max-height: 6.25rem;
+}
+.guide-primary,
+.guide-secondary,
+.guide-link {
+  @apply w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg py-2 px-3 font-semibold text-sm;
+}
+.guide-primary {
+  @apply bg-indigo-600 hover:bg-indigo-700 text-white text-[15px];
+}
+.guide-link,
+.guide-secondary,
+.guide-choice {
+  @apply text-blue-800 dark:text-blue-200 hover:underline;
+}
+.guide-secondary,
+.guide-choice {
+  @apply bg-blue-50 dark:bg-blue-900/50;
+}
+.guide-primary svg,
+.guide-secondary svg {
+  @apply w-5 h-5 shrink-0;
+}
+.guide-small {
+  @apply mt-3 text-xs;
+}
+.guide-hint + .guide-note {
+  margin-top: 0.75rem;
+}
+.guide-note {
+  @apply rounded-xl flex items-start gap-2 p-3 text-left bg-blue-50 dark:bg-blue-900/40 text-[13px] text-gray-900 dark:text-gray-100;
+}
+.guide-note svg,
+.guide-timer > svg {
+  @apply shrink-0 w-5 h-5 text-blue-700 dark:text-blue-300;
+}
+.guide-tiles {
+  @apply flex items-center justify-center gap-1.5 my-4;
+}
+.guide-tile {
+  @apply relative inline-flex justify-center items-center min-w-0 w-12 rounded-md text-2xl font-extrabold border-2 border-slate-400 text-gray-900 dark:text-gray-100;
+  aspect-ratio: 1;
+}
+.guide-tile.wide {
+  @apply text-lg tracking-tight;
+}
+.guide-tile small {
+  @apply absolute top-0 right-0 font-bold text-[11px] leading-none;
+}
+.guide-tile[aria-pressed='true'] {
+  @apply ring-2 ring-blue-700 ring-offset-2 dark:ring-blue-300 dark:ring-offset-gray-800;
+}
+.guide-tile.next {
+  @apply border-dashed border-blue-600 bg-blue-50 dark:border-blue-300 dark:bg-blue-900;
+}
+.guide-tiles [data-status],
+.guide-legend span {
+  @apply text-white border-transparent;
+}
+.guide [data-status='correct'],
+.news-sample [data-status='correct'] {
+  @apply bg-blue-600;
+}
+.guide [data-status='present'] {
+  @apply bg-orange-700;
+}
+.guide [data-status='absent'] {
+  @apply bg-slate-600;
+}
+.guide-legend {
+  @apply grid gap-2 mb-4 text-left text-gray-900 dark:text-gray-100;
+}
+.guide-legend li {
+  @apply flex gap-2 items-center;
+}
+.guide-legend span {
+  @apply flex justify-center items-center font-bold w-6 h-6 rounded-md shrink-0;
+}
+.guide-hint {
+  @apply text-[13px] bg-slate-100 dark:bg-slate-900 rounded-lg py-2 px-1 text-slate-800 dark:text-gray-100;
+}
+.guide-practice {
+  @apply border-t border-slate-200 dark:border-slate-600 mt-4 pt-3 text-[13px];
+}
+.guide-practice h4 {
+  @apply font-semibold text-base text-gray-900 dark:text-gray-100;
+}
+.guide-practice .guide-tiles {
+  @apply my-3;
+}
+.guide-choice {
+  @apply min-w-[48px] h-11 font-bold rounded-lg text-lg border border-slate-200 dark:border-slate-600 disabled:opacity-40;
+}
+.guide-timer {
+  @apply flex items-center gap-3 text-left text-gray-900 dark:text-gray-100 w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 p-3 my-4;
+}
+.guide-switch {
+  @apply rounded-full bg-slate-500 p-[3px] w-10 shrink-0;
+}
+.guide-switch::after {
+  content: '';
+  @apply block h-[18px] w-[18px] rounded-full bg-white transition-transform;
+}
+.guide-timer[aria-checked='true'] .guide-switch {
+  @apply bg-blue-600;
+}
+.guide-timer[aria-checked='true'] .guide-switch::after {
+  transform: translateX(calc(2.5rem - 24px));
+}
+.guide-reveal .guide-tile {
+  animation: guide-flip 0.32s ease-out backwards;
+}
+.guide-reveal .guide-tile:nth-child(2) {
+  animation-delay: 65ms;
+}
+.guide-reveal .guide-tile:nth-child(3) {
+  animation-delay: 130ms;
+}
+.guide-reveal .guide-tile:nth-child(4) {
+  animation-delay: 195ms;
+}
+.guide-reveal .guide-tile:nth-child(5) {
+  animation-delay: 260ms;
+}
+@keyframes guide-flip {
+  from {
+    transform: rotateX(90deg);
+  }
+  to {
+    transform: rotateX(0);
+  }
+}
+@media (max-height: 620px) {
+  .guide-top {
+    margin-bottom: 0;
+  }
+  .guide-tiles {
+    margin-block: 10px;
+  }
+  .guide-legend {
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .guide-practice {
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+  .guide-art.small {
+    max-height: 5rem;
+  }
+}
+@media (forced-colors: active) {
+  .guide-tile[aria-pressed='true'],
+  .guide-timer[aria-checked='true'] {
+    outline: 2px solid Highlight;
+  }
+}

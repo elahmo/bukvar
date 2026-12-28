@@ -12,6 +12,7 @@ import {
   SHARE_TEXT,
 } from '../../constants/strings'
 import { canShareResult } from '../../lib/share'
+import { track } from '../../lib/analytics'
 import { tomorrow } from '../../lib/words'
 
 type Feedback =
@@ -73,6 +74,11 @@ export const ResultActions = ({ text }: { text: string }) => {
       copyResult(text),
       action === 'share' ? shareResult(text) : null,
     ])
+    track('resultAction', {
+      action,
+      clipboard: didCopy ? 'copied' : 'unavailable',
+      native: shareOutcome ?? 'unused',
+    })
     if (!mounted.current) return
     if (shareOutcome === 'failed') {
       setFeedback(didCopy ? 'shareFailedCopied' : 'shareFailed')
